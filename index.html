@@ -517,7 +517,9 @@ function compareOutput(before, after, prefix = '') {
     return keys.flatMap(key => compareOutput(
       Object.hasOwn(before, key) ? before[key] : missing,
       Object.hasOwn(after, key) ? after[key] : missing,
-      prefix ? prefix + '.' + key : key,
+      /^[A-Za-z_][A-Za-z0-9_-]*$|^(?:0|[1-9]\d*)$/.test(key)
+        ? (prefix ? prefix + '.' : '') + key
+        : prefix + '[' + JSON.stringify(key) + ']',
     ));
   }
   if (before === missing) return [{ path: prefix, kind: 'added', after }];

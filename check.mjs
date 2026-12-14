@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { checkOutputPaths } from './src/paths.mjs';
 import { analyze } from './src/engine.mjs';
 import { reproduceFailure, runSuite } from './src/suite.mjs';
 
@@ -13,6 +14,7 @@ try {
     console.log('Usage: node check.mjs --workspace FILE [--candidate FILE] [--json FILE] [--repro FILE]');
   } else {
     if (!values.workspace) throw new Error('Provide a saved workspace with --workspace FILE.');
+    await checkOutputPaths([values.workspace, values.candidate], [values.json, values.repro]);
     const workspace = JSON.parse(await readFile(values.workspace, 'utf8'));
     if (workspace?.version !== 2 || !workspace.suite) throw new Error('Use a version 2 workspace with pinned expectations.');
     if (values.candidate) workspace.candidate = JSON.parse(await readFile(values.candidate, 'utf8'));

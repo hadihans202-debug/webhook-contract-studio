@@ -127,3 +127,23 @@ test('reports omit source, values and identifiers unless output values are reque
   assert.match(compact, /contact.canMessage/);
   assert.match(JSON.stringify(portableReport(analysis, true)), /example.customer/);
 });
+
+
+test('literal dots in copied keys get their own impact group', () => {
+  const contract = field => ({
+    name: field,
+    input: { before: { type: 'object' }, after: { type: 'object' } },
+    output: { data: { type: 'object', required: true } },
+    map: [{ from: field, to: 'data' }],
+  });
+  const before = { 'a.b': 1, a: { b: 10 } };
+  const samples = [
+    { before, after: { ...before, 'a.b': 2 } },
+    { before, after: { ...before, a: { b: 11 } } },
+  ];
+  const result = analyze(samples, contract('before'), contract('after'));
+  assert.deepEqual(impactGroups(result.rows), [
+    { label: 'data["a.b"] · value changed', numbers: new Set([1]) },
+    { label: 'data.a.b · value changed', numbers: new Set([2]) },
+  ]);
+});

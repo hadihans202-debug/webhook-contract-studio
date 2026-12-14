@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { copyFile, link, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,4 +76,23 @@ test('CLI returns a regression code, writes a repro, and clears the repaired can
     error => error.code === 1 && /6\/9 pinned checks passed/.test(error.stdout));
   const { stdout } = await run(process.execPath, [cli, '--workspace', repro, '--candidate', correction]);
   assert.match(stdout, /1\/1 pinned checks passed/);
+});
+
+
+test('CLI refuses to overwrite its workspace, a hard-link alias or another output', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'studio-paths-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('../check.mjs', import.meta.url));
+  const input = join(dir, 'workspace.json');
+  const alias = join(dir, 'alias.json');
+  const output = join(dir, 'output.json');
+  await copyFile(new URL('../fixtures/demo-workspace.json', import.meta.url), input);
+  await link(input, alias);
+  const original = await readFile(input, 'utf8');
+  for (const extra of [['--json', input], ['--repro', alias], ['--json', output, '--repro', output]]) {
+    await assert.rejects(run(process.execPath, [cli, '--workspace', input, ...extra]), {
+      code: 2, stderr: /Output must use a different file/,
+    });
+  }
+  assert.equal(await readFile(input, 'utf8'), original);
 });

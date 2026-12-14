@@ -47,6 +47,8 @@ node check.mjs --workspace failure.json --candidate fixtures/fixed.json
 node check.mjs --workspace fixtures/demo-workspace.json --candidate fixtures/fixed.json
 ```
 
+Use separate files for the input workspace, candidate contract, results, and replay. In the displayed impact paths, a literal key such as `a.b` is written as `["a.b"]` so it differs from a nested path.
+
 The checker exits 0 when pinned outcomes pass, 1 for a regression, and 2 when supplied input is invalid. It reports unpinned deliveries separately.
 
 ## Contract format
