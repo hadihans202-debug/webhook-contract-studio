@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { analyze, readEvents, portableReport } from '../src/engine.mjs';
+import { analyze, readEvents, portableReport, impactGroups } from '../src/engine.mjs';
 
 const fixture = async name => JSON.parse(await readFile(new URL('../fixtures/' + name + '.json', import.meta.url)));
 const [baseline, candidate, fixed, events] = await Promise.all([
@@ -15,6 +15,20 @@ const sample = (id, stamp, options = {}) => ({
   },
 });
 const time = '2026-07-01T08:00:00.000Z';
+
+test('impact groups rank changed fields and link new and removed diagnostics to delivery numbers', () => {
+  const report = analyze(events, baseline, candidate);
+  const groups = impactGroups(report.rows);
+  assert.deepEqual(groups[0], { label: 'contact.canMessage · value changed', numbers: new Set([1, 3]) });
+  assert.deepEqual(groups.find(g => g.label.startsWith('New output issue · contact.email')).numbers, new Set([6]));
+  assert.deepEqual(groups.find(g => g.label === 'accepted → invalid').numbers, new Set([6]));
+  assert.deepEqual(impactGroups(analyze(events, baseline, fixed).rows), []);
+  const reverse = analyze(events, candidate, baseline);
+  const rejected = reverse.rows[5].baseline;
+  rejected.issues.push(...rejected.issues);
+  const removed = impactGroups(reverse.rows).filter(g => g.label.startsWith('Removed output issue'));
+  assert.deepEqual(removed.map(g => [...g.numbers]), [[6]]);
+});
 
 test('example identifies consent inversion separately from new delivery rejection', () => {
   const report = analyze(events, baseline, candidate);

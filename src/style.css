@@ -134,3 +134,8 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
 .detail-check { margin:-4px 0 9px; font-size:.83rem; color:var(--muted); }
 .check-fail { color:#92401f; }
 .check-pass { color:var(--green); }
+.impact { margin-top:13px; padding:12px 14px; }
+#impact-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:12rem; overflow:auto; padding:4px; }
+#impact-options button { white-space:normal; overflow-wrap:anywhere; text-align:left; font-size:.8rem; }
+#impact-options strong { margin-left:8px; padding-left:8px; border-left:1px solid var(--border); }
+#impact-options [aria-pressed=true] { background:var(--green); color:white; }

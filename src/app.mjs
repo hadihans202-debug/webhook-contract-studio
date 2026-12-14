@@ -7,6 +7,7 @@ let currentWorkspace;
 let activeSuite;
 let suiteVerdict;
 let selected = 1;
+let impactFilter;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -101,7 +102,35 @@ function draw() {
     ['count-rejections', 'newRejections'], ['count-acceptances', 'newAcceptances'],
   ]) $(id).textContent = summary[key].toLocaleString();
   $('results').hidden = false;
+  drawImpact();
   drawList();
+}
+
+function selectImpact(group, selectedButton = $('impact-options').firstChild) {
+  impactFilter = group;
+  for (const button of $('impact-options').children) {
+    button.setAttribute('aria-pressed', String(button === selectedButton));
+  }
+}
+
+function drawImpact() {
+  const groups = impactGroups(lastReport.rows);
+  $('impact').hidden = !groups.length;
+  const options = $('impact-options');
+  options.replaceChildren();
+  for (const group of [null, ...groups]) {
+    const button = element('button', group ? group.label : 'All impacts', 'button');
+    button.type = 'button';
+    if (group) {
+      button.append(element('strong', ' ' + group.numbers.size));
+    }
+    button.addEventListener('click', () => {
+      selectImpact(group, button);
+      drawList();
+    });
+    options.append(button);
+  }
+  selectImpact(null);
 }
 
 async function updateSuite() {
@@ -137,6 +166,7 @@ async function updateSuite() {
       button.type = 'button';
       button.addEventListener('click', () => {
         $('changed-only').checked = false;
+        selectImpact(null);
         selected = item.number;
         drawList();
         $('detail').querySelector('h3')?.focus();
@@ -181,7 +211,9 @@ function removePin(number) {
 
 function drawList() {
   if (!lastReport) return;
-  const rows = lastReport.rows.filter(row => !$('changed-only').checked || row.comparison !== 'unchanged');
+  const rows = lastReport.rows.filter(row =>
+    (!impactFilter || impactFilter.numbers.has(row.number)) &&
+    (!$('changed-only').checked || row.comparison !== 'unchanged'));
   if (!rows.some(row => row.number === selected)) selected = rows[0]?.number;
   $('visible-count').textContent = rows.length + ' of ' + lastReport.rows.length;
   $('row-list').replaceChildren(...rows.map(row => {

@@ -8,7 +8,15 @@ Replay the same deliveries against a current and proposed webhook mapping. See e
 
 ## Open and run
 
-Open **index.html** in your browser. The application, sample contracts, and synthetic replay are in that one file. It needs no server, package installation, account, or API key.
+Download **Webhook-Contract-Studio.html** above and double-click it, or open **index.html** from a local checkout in a modern browser. The application, sample contracts, and synthetic replay are in that one file. It needs no server, package installation, account, or API key.
+
+### Try the nine-delivery replay
+
+1. Scroll to **Comparison results**. The example runs on open. Three of nine deliveries changed.
+2. In **Change impact**, select **contact.canMessage · value changed** to compare deliveries 1 and 3. Select **accepted → invalid** to see why delivery 6 now fails the email check.
+3. Choose **Load corrected example**. All nine checks should pass, and the impact panel disappears.
+
+Each impact count represents distinct deliveries. A delivery can appear under several changes. **All impacts** clears the impact filter and leaves **Changed only** as set. Reports and saved workspaces always cover the entire replay.
 
 The built-in replay is a small CRM contact-sync change. The proposed version accidentally reverses the do-not-disturb check and requires email for a contact that already passes the current mapping. Studio shows the resulting permission changes and new rejection. It also shows a replay, stale update, invalid timestamp, and conflicting delivery ID. Choose **Load corrected example** to compare the same batch after those two mapping bugs are repaired.
 
@@ -16,7 +24,7 @@ The fixture uses fields from HighLevel’s ContactCreate and ContactUpdate examp
 
 ## Work with your data
 
-1. Paste or open one JSON object, a JSON array, or a JSONL capture.
+1. Choose **Clear suite** to remove the example pins. Paste or open one JSON object, a JSON array, or a JSONL capture.
 2. Edit both contracts in their respective tabs.
 3. Run the comparison and use **Changed only** to review differences.
 4. Download a diagnostic report or save the full workspace to share a reproduction.

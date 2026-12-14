@@ -340,6 +340,31 @@ export function analyze(events, baseline, candidate) {
   };
 }
 
+// Group by affected delivery, even if several rules emit the same diagnostic.
+export function impactGroups(rows) {
+  const groups = new Map();
+  function track(label, number) {
+    if (!groups.has(label)) groups.set(label, new Set());
+    groups.get(label).add(number);
+  }
+  for (const { number, baseline, candidate, changes, comparison } of rows) {
+    if (comparison === 'unchanged') continue;
+    for (const { path, kind } of changes) track(path + ' · ' + kind, number);
+    const before = new Set(baseline.issues.map(canonical));
+    const after = new Set(candidate.issues.map(canonical));
+    for (const [side, other, action] of [[candidate, before, 'New'], [baseline, after, 'Removed']]) {
+      for (const issue of side.issues) {
+        if (!other.has(canonical(issue))) {
+          track(action + ' ' + issue.stage + ' issue · ' + issue.path + ' · ' + issue.message, number);
+        }
+      }
+    }
+    if (baseline.status !== candidate.status) track(baseline.status + ' → ' + candidate.status, number);
+  }
+  return Array.from(groups, ([label, numbers]) => ({ label, numbers }))
+    .sort((a, b) => b.numbers.size - a.numbers.size);
+}
+
 export function portableReport(report, includePayloads = false) {
   if (includePayloads) return { version: 1, ...report };
   const compact = ({ status, issues }) => ({ status, issues });

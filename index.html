@@ -140,7 +140,12 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
 .pin-controls { margin:0 0 10px; }
 .detail-check { margin:-4px 0 9px; font-size:.83rem; color:var(--muted); }
 .check-fail { color:#92401f; }
-.check-pass { color:var(--green); }</style>
+.check-pass { color:var(--green); }
+.impact { margin-top:13px; padding:12px 14px; }
+#impact-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:12rem; overflow:auto; padding:4px; }
+#impact-options button { white-space:normal; overflow-wrap:anywhere; text-align:left; font-size:.8rem; }
+#impact-options strong { margin-left:8px; padding-left:8px; border-left:1px solid var(--border); }
+#impact-options [aria-pressed=true] { background:var(--green); color:white; }</style>
 </head>
 <body>
 <a href="#main" class="skip">Skip to the workspace</a>
@@ -214,6 +219,10 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
       </div>
       <ul id="suite-failures" class="suite-failures" hidden></ul>
     </section>
+    <div class="panel impact" id="impact" hidden>
+      <h3>Change impact</h3>
+      <div id="impact-options" role="group" aria-label="Filter deliveries by change"></div>
+    </div>
     <div class="results-grid">
       <section class="panel result-list" aria-labelledby="delivery-title">
         <div class="panel-heading">
@@ -578,6 +587,31 @@ function analyze(events, baseline, candidate) {
   };
 }
 
+// Group by affected delivery, even if several rules emit the same diagnostic.
+function impactGroups(rows) {
+  const groups = new Map();
+  function track(label, number) {
+    if (!groups.has(label)) groups.set(label, new Set());
+    groups.get(label).add(number);
+  }
+  for (const { number, baseline, candidate, changes, comparison } of rows) {
+    if (comparison === 'unchanged') continue;
+    for (const { path, kind } of changes) track(path + ' · ' + kind, number);
+    const before = new Set(baseline.issues.map(canonical));
+    const after = new Set(candidate.issues.map(canonical));
+    for (const [side, other, action] of [[candidate, before, 'New'], [baseline, after, 'Removed']]) {
+      for (const issue of side.issues) {
+        if (!other.has(canonical(issue))) {
+          track(action + ' ' + issue.stage + ' issue · ' + issue.path + ' · ' + issue.message, number);
+        }
+      }
+    }
+    if (baseline.status !== candidate.status) track(baseline.status + ' → ' + candidate.status, number);
+  }
+  return Array.from(groups, ([label, numbers]) => ({ label, numbers }))
+    .sort((a, b) => b.numbers.size - a.numbers.size);
+}
+
 function portableReport(report, includePayloads = false) {
   if (includePayloads) return { version: 1, ...report };
   const compact = ({ status, issues }) => ({ status, issues });
@@ -694,6 +728,7 @@ let currentWorkspace;
 let activeSuite;
 let suiteVerdict;
 let selected = 1;
+let impactFilter;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -788,7 +823,35 @@ function draw() {
     ['count-rejections', 'newRejections'], ['count-acceptances', 'newAcceptances'],
   ]) $(id).textContent = summary[key].toLocaleString();
   $('results').hidden = false;
+  drawImpact();
   drawList();
+}
+
+function selectImpact(group, selectedButton = $('impact-options').firstChild) {
+  impactFilter = group;
+  for (const button of $('impact-options').children) {
+    button.setAttribute('aria-pressed', String(button === selectedButton));
+  }
+}
+
+function drawImpact() {
+  const groups = impactGroups(lastReport.rows);
+  $('impact').hidden = !groups.length;
+  const options = $('impact-options');
+  options.replaceChildren();
+  for (const group of [null, ...groups]) {
+    const button = element('button', group ? group.label : 'All impacts', 'button');
+    button.type = 'button';
+    if (group) {
+      button.append(element('strong', ' ' + group.numbers.size));
+    }
+    button.addEventListener('click', () => {
+      selectImpact(group, button);
+      drawList();
+    });
+    options.append(button);
+  }
+  selectImpact(null);
 }
 
 async function updateSuite() {
@@ -824,6 +887,7 @@ async function updateSuite() {
       button.type = 'button';
       button.addEventListener('click', () => {
         $('changed-only').checked = false;
+        selectImpact(null);
         selected = item.number;
         drawList();
         $('detail').querySelector('h3')?.focus();
@@ -868,7 +932,9 @@ function removePin(number) {
 
 function drawList() {
   if (!lastReport) return;
-  const rows = lastReport.rows.filter(row => !$('changed-only').checked || row.comparison !== 'unchanged');
+  const rows = lastReport.rows.filter(row =>
+    (!impactFilter || impactFilter.numbers.has(row.number)) &&
+    (!$('changed-only').checked || row.comparison !== 'unchanged'));
   if (!rows.some(row => row.number === selected)) selected = rows[0]?.number;
   $('visible-count').textContent = rows.length + ' of ' + lastReport.rows.length;
   $('row-list').replaceChildren(...rows.map(row => {
