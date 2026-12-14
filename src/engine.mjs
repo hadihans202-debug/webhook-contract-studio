@@ -1,5 +1,5 @@
 const missing = Symbol('missing');
-const jsonObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const jsonObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const types = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array', 'datetime']);
 const operations = new Set(['copy', 'trim', 'lower', 'integer', 'boolean', 'not', 'phone', 'utc']);
 const restricted = new Set(['__proto__', 'prototype', 'constructor']);
@@ -177,7 +177,7 @@ function validate(value, fields, stage) {
   return errors;
 }
 
-function canonical(value) {
+export function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (jsonObject(value)) {
     return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
@@ -264,7 +264,7 @@ function applyContract(contract, events) {
   });
 }
 
-function compareOutput(before, after, prefix = '') {
+export function compareOutput(before, after, prefix = '') {
   if (jsonObject(before) && jsonObject(after)) {
     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
     return keys.flatMap(key => compareOutput(

@@ -67,6 +67,18 @@
       <div><span>New rejections</span><strong id="count-rejections">0</strong></div>
       <div><span>New acceptances</span><strong id="count-acceptances">0</strong></div>
     </div>
+    <section class="panel suite-panel" aria-labelledby="suite-title">
+      <div class="suite-main"><div><h3 id="suite-title">Regression suite</h3>
+        <p id="suite-status" role="status" aria-live="polite">No expectations pinned.</p></div>
+        <div class="suite-controls">
+          <label class="check">Pin checks <select id="pin-mode"><option value="exact">Status and mapped output</option><option value="status">Status only</option></select></label>
+          <button id="pin-baseline" type="button" class="button">Pin all baseline outcomes</button>
+          <button id="clear-suite" type="button" class="button discreet" disabled>Clear suite</button>
+          <button id="export-repro" type="button" class="button" disabled>Export failing replay</button>
+        </div>
+      </div>
+      <ul id="suite-failures" class="suite-failures" hidden></ul>
+    </section>
     <div class="results-grid">
       <section class="panel result-list" aria-labelledby="delivery-title">
         <div class="panel-heading">
@@ -83,6 +95,7 @@
     <p>Each <code>input</code> and <code>output</code> field path has a <code>type</code> and optional <code>required</code>, <code>nullable</code>, or <code>enum</code>. An input can contain extra fields.</p>
     <p>Each <code>map</code> rule pairs <code>from</code> with <code>to</code>. Use <code>copy</code>, <code>trim</code>, <code>lower</code>, <code>integer</code>, <code>boolean</code>, <code>not</code>, <code>phone</code>, or <code>utc</code>. A <code>default</code> is used when the source field is missing.</p>
     <p>Optional <code>delivery</code> rules declare an <code>id</code>, an <code>aggregate</code> array of record-key paths, and a UTC <code>clock</code>. The app checks delivery order independently for each contract, starting with an empty history.</p>
+    <p>Pin expectations as status only or status and exact mapped output. Reordering, removing, or editing deliveries invalidates the suite. A failing replay includes the original prefix through the first failing delivery.</p>
     <p>A workspace contains your original deliveries and both contracts. Export it only where you intend to share those inputs.</p>
   </details>
 </main>

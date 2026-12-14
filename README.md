@@ -23,6 +23,24 @@ The fixture uses fields from HighLevel’s ContactCreate and ContactUpdate examp
 
 The diagnostic report omits mapped values by default. Enable **Include mapped values in report** only when appropriate. The full workspace always contains the original captures and rule definitions. Review any exported file before sharing.
 
+## Freeze and rerun expectations
+
+The built-in workspace pins all nine expected outcomes. The broken mapping fails three checks. The corrected mapping passes the same suite.
+
+For your own workflow, compare your captures, then choose **Pin all baseline outcomes**, or pin a specific delivery from either result. A status-only check asserts acceptance, rejection, or delivery handling. A status-and-output check also asserts every mapped value. Deliberately pin a value change you want to keep. A sequence digest binds your expectations to the original order and contents of the captures. This avoids tests silently passing against edited or reordered input.
+
+Save the workspace to keep those checks. **Export failing replay** keeps only the prefix through the first failed check because duplicates, stale deliveries, and conflicts can depend on earlier events. The report includes check outcomes and changed paths. Exact expected values remain in the saved workspace.
+
+For CI or terminal use, the same checks run against any saved workspace without a package install:
+
+```sh
+node check.mjs --workspace fixtures/demo-workspace.json --repro failure.json
+node check.mjs --workspace failure.json --candidate fixtures/fixed.json
+node check.mjs --workspace fixtures/demo-workspace.json --candidate fixtures/fixed.json
+```
+
+The checker exits 0 when pinned outcomes pass, 1 for a regression, and 2 when supplied input is invalid. It reports unpinned deliveries separately.
+
 ## Contract format
 
 See [baseline.json](fixtures/baseline.json) for the full sample. Field paths use dots, and source paths can index arrays, such as `contacts.0.id`.
@@ -41,7 +59,7 @@ The comparison predicts what the supplied maps would emit. It does not contact a
 
 ## Develop
 
-The generated `index.html` is committed so a person downloading it can skip this section.
+The standalone `index.html` is included. Use these commands to test the source or rebuild it after editing.
 
 ```sh
 node --test

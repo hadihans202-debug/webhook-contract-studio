@@ -128,7 +128,19 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
   .toolbar { gap:6px; margin-bottom:16px; }
   .button { padding:7px; }
   .button.primary { padding:9px 10px; }
-}</style>
+}
+
+.suite-panel { margin-top:13px; padding:11px 14px; }
+.suite-main,.suite-controls,.pin-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.suite-main { justify-content:space-between; }
+#suite-status { margin-top:3px; font-size:.82rem; color:var(--muted); }
+#suite-status.failing { color:#92401f; font-weight:660; }
+#pin-mode { max-width:100%; border:1px solid var(--border); padding:5px; font:inherit; color:var(--ink); background:var(--panel); }
+.suite-failures { list-style:none; display:flex; flex-wrap:wrap; gap:5px; padding:0; margin:10px 0 0; }
+.pin-controls { margin:0 0 10px; }
+.detail-check { margin:-4px 0 9px; font-size:.83rem; color:var(--muted); }
+.check-fail { color:#92401f; }
+.check-pass { color:var(--green); }</style>
 </head>
 <body>
 <a href="#main" class="skip">Skip to the workspace</a>
@@ -190,6 +202,18 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
       <div><span>New rejections</span><strong id="count-rejections">0</strong></div>
       <div><span>New acceptances</span><strong id="count-acceptances">0</strong></div>
     </div>
+    <section class="panel suite-panel" aria-labelledby="suite-title">
+      <div class="suite-main"><div><h3 id="suite-title">Regression suite</h3>
+        <p id="suite-status" role="status" aria-live="polite">No expectations pinned.</p></div>
+        <div class="suite-controls">
+          <label class="check">Pin checks <select id="pin-mode"><option value="exact">Status and mapped output</option><option value="status">Status only</option></select></label>
+          <button id="pin-baseline" type="button" class="button">Pin all baseline outcomes</button>
+          <button id="clear-suite" type="button" class="button discreet" disabled>Clear suite</button>
+          <button id="export-repro" type="button" class="button" disabled>Export failing replay</button>
+        </div>
+      </div>
+      <ul id="suite-failures" class="suite-failures" hidden></ul>
+    </section>
     <div class="results-grid">
       <section class="panel result-list" aria-labelledby="delivery-title">
         <div class="panel-heading">
@@ -206,10 +230,11 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
     <p>Each <code>input</code> and <code>output</code> field path has a <code>type</code> and optional <code>required</code>, <code>nullable</code>, or <code>enum</code>. An input can contain extra fields.</p>
     <p>Each <code>map</code> rule pairs <code>from</code> with <code>to</code>. Use <code>copy</code>, <code>trim</code>, <code>lower</code>, <code>integer</code>, <code>boolean</code>, <code>not</code>, <code>phone</code>, or <code>utc</code>. A <code>default</code> is used when the source field is missing.</p>
     <p>Optional <code>delivery</code> rules declare an <code>id</code>, an <code>aggregate</code> array of record-key paths, and a UTC <code>clock</code>. The app checks delivery order independently for each contract, starting with an empty history.</p>
+    <p>Pin expectations as status only or status and exact mapped output. Reordering, removing, or editing deliveries invalidates the suite. A failing replay includes the original prefix through the first failing delivery.</p>
     <p>A workspace contains your original deliveries and both contracts. Export it only where you intend to share those inputs.</p>
   </details>
 </main>
-<script id="demo-data" type="application/json">{"baseline":{"name":"Current contact sync","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"candidate":{"name":"Proposed refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string","required":true},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"boolean"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"fixed":{"name":"Corrected refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"events":[{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-002"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-003"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:04:00Z","dnd":false,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":true,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-004"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-west","dateUpdated":"2026-07-01T08:00:00Z","dnd":false}},{"headers":{"deliveryId":"evt-005"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-02-30T08:00:00Z","dnd":false,"email":"june@example.test"}},{"headers":{"deliveryId":"evt-006"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:22:00Z","dnd":false,"email":"june@example.test","phone":"03001234567"}},{"headers":{"deliveryId":"evt-007"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}}]}</script>
+<script id="demo-data" type="application/json">{"baseline":{"name":"Current contact sync","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"candidate":{"name":"Proposed refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string","required":true},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"boolean"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"fixed":{"name":"Corrected refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"events":[{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-002"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-003"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:04:00Z","dnd":false,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":true,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-004"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-west","dateUpdated":"2026-07-01T08:00:00Z","dnd":false}},{"headers":{"deliveryId":"evt-005"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-02-30T08:00:00Z","dnd":false,"email":"june@example.test"}},{"headers":{"deliveryId":"evt-006"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:22:00Z","dnd":false,"email":"june@example.test","phone":"03001234567"}},{"headers":{"deliveryId":"evt-007"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}}],"suite":{"version":1,"sequence":"a8cc646539a3555af68f53b1fc1f80430d6541cf91af7b3013bf428c790356d6","expectations":[{"number":1,"status":"accepted","output":{"event":"ContactCreate","account":{"id":"demo-east"},"contact":{"id":"contact-42","email":"example.customer@example.test","phone":"+12025550145","canMessage":true},"updatedAt":"2026-07-01T08:00:00.000Z"}},{"number":2,"status":"duplicate"},{"number":3,"status":"accepted","output":{"event":"ContactUpdate","account":{"id":"demo-east"},"contact":{"id":"contact-42","email":"example.customer@example.test","canMessage":false},"updatedAt":"2026-07-01T08:15:00.000Z"}},{"number":4,"status":"stale"},{"number":5,"status":"conflict"},{"number":6,"status":"accepted","output":{"event":"ContactCreate","account":{"id":"demo-west"},"contact":{"id":"contact-42","canMessage":true},"updatedAt":"2026-07-01T08:00:00.000Z"}},{"number":7,"status":"invalid"},{"number":8,"status":"invalid"},{"number":9,"status":"duplicate"}]}}</script>
 <script>"use strict";
 const missing = Symbol('missing');
 const jsonObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -561,11 +586,113 @@ function portableReport(report, includePayloads = false) {
     changes: row.changes.map(({ path, kind }) => ({ path, kind })),
   })) };
 }
+const verdicts = ['accepted', 'invalid', 'duplicate', 'stale', 'conflict'];
+
+async function sequenceDigest(events) {
+  if (!Array.isArray(events) || !events.length || events.length > 1000) {
+    throw new Error('A suite needs between 1 and 1,000 deliveries.');
+  }
+  const text = new TextEncoder().encode(canonical(events));
+  const hash = await globalThis.crypto.subtle.digest('SHA-256', text);
+  return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function expectationOf(number, outcome, mode) {
+  if (!Number.isInteger(number) || number < 1 || !verdicts.includes(outcome?.status)) {
+    throw new Error('Choose a delivery with a valid expected outcome.');
+  }
+  if (!['status', 'exact'].includes(mode)) throw new Error('Choose status only or status and output.');
+  const output = mode === 'exact' && outcome.status === 'accepted' ? structuredClone(outcome.output) : undefined;
+  return { number, status: outcome.status, ...(output === undefined ? {} : { output }) };
+}
+
+function validateSuite(suite, count) {
+  if (!jsonObject(suite) || suite.version !== 1 || !/^[a-f0-9]{64}$/.test(suite.sequence ?? '') ||
+      !Array.isArray(suite.expectations) || !suite.expectations.length || suite.expectations.length > count) {
+    throw new Error('Invalid version 1 regression suite.');
+  }
+  const used = new Set();
+  for (const item of suite.expectations) {
+    if (!jsonObject(item) || !Number.isInteger(item.number) || item.number < 1 || item.number > count ||
+        used.has(item.number) || !verdicts.includes(item.status) ||
+        (Object.hasOwn(item, 'output') && (item.status !== 'accepted' || !jsonObject(item.output)))) {
+      throw new Error('Invalid or duplicate expected delivery outcome.');
+    }
+    used.add(item.number);
+  }
+}
+
+async function pinAll(events, rows, side, mode = 'exact') {
+  if (!['baseline', 'candidate'].includes(side) || events.length !== rows.length) {
+    throw new Error('Compare the current deliveries before pinning expected outcomes.');
+  }
+  const suite = {
+    version: 1,
+    sequence: await sequenceDigest(events),
+    expectations: rows.map(row => expectationOf(row.number, row[side], mode)),
+  };
+  validateSuite(suite, events.length);
+  return suite;
+}
+
+async function pinOne(events, previous, number, outcome, mode) {
+  const sequence = await sequenceDigest(events);
+  if (previous) {
+    validateSuite(previous, events.length);
+    if (previous.sequence !== sequence) throw new Error('Deliveries changed. Start a new suite or restore the original sequence.');
+  }
+  const pinned = expectationOf(number, outcome, mode);
+  const retained = (previous?.expectations ?? []).filter(item => item.number !== number);
+  const suite = { version: 1, sequence, expectations: [...retained, pinned].sort((a, b) => a.number - b.number) };
+  validateSuite(suite, events.length);
+  return suite;
+}
+
+function unpin(suite, number) {
+  const expectations = suite?.expectations.filter(item => item.number !== number);
+  return expectations?.length ? { ...suite, expectations } : undefined;
+}
+
+async function runSuite(events, rows, suite) {
+  const sequence = await sequenceDigest(events);
+  if (suite?.sequence !== sequence) {
+    throw new Error('The delivery sequence changed. Restore it or clear the suite and pin the new expectations.');
+  }
+  validateSuite(suite, events.length);
+  if (rows.length !== events.length) throw new Error('The comparison does not match the delivery count.');
+  const cases = suite.expectations.map(item => {
+    const current = rows[item.number - 1].candidate;
+    const paths = item.status === 'accepted' && current.status === 'accepted' && Object.hasOwn(item, 'output')
+      ? compareOutput(item.output, current.output).map(({ path, kind }) => ({ path, kind })) : [];
+    return {
+      number: item.number, expected: item.status, actual: current.status,
+      checksOutput: Object.hasOwn(item, 'output'),
+      changedFields: paths,
+      pass: item.status === current.status && !paths.length,
+    };
+  });
+  const passed = cases.filter(item => item.pass).length;
+  return { passed, failed: cases.length - passed, pinned: cases.length, unpinned: events.length - cases.length, cases };
+}
+
+async function reproduceFailure(workspace, verdict) {
+  const first = verdict.cases.find(item => !item.pass);
+  if (!first) throw new Error('No failing check to reproduce.');
+  const deliveries = workspace.deliveries.slice(0, first.number);
+  const expected = workspace.suite.expectations.find(item => item.number === first.number);
+  return {
+    version: 2, deliveries, baseline: workspace.baseline, candidate: workspace.candidate,
+    suite: { version: 1, sequence: await sequenceDigest(deliveries), expectations: [structuredClone(expected)] },
+  };
+}
 const demos = JSON.parse(document.querySelector('#demo-data').textContent);
 const $ = (id) => document.getElementById(id);
 const editors = { baseline: $('baseline'), candidate: $('candidate'), events: $('events') };
 const contractTabs = [...document.querySelectorAll('[data-editor]')];
 let lastReport;
+let currentWorkspace;
+let activeSuite;
+let suiteVerdict;
 let selected = 1;
 
 function element(tag, text, className) {
@@ -587,6 +714,8 @@ function message(value, error = false) {
 
 function setOutdated() {
   lastReport = undefined;
+  currentWorkspace = undefined;
+  suiteVerdict = undefined;
   $('download-report').disabled = true;
   $('results').hidden = true;
   message('Inputs changed. Run the comparison to refresh results.');
@@ -617,6 +746,7 @@ function loadDemo(useFixed = false) {
   write('baseline', demos.baseline);
   write('candidate', useFixed ? demos.fixed : demos.candidate);
   write('events', demos.events);
+  activeSuite = structuredClone(demos.suite);
   editorTab('candidate');
   run();
 }
@@ -632,13 +762,18 @@ function run() {
     const baseline = readContract('baseline');
     const candidate = readContract('candidate');
     lastReport = analyze(events, baseline, candidate);
+    currentWorkspace = { version: 2, deliveries: events, baseline, candidate, suite: activeSuite };
+    suiteVerdict = undefined;
     selected = lastReport.rows.find(row => row.comparison !== 'unchanged')?.number ?? 1;
     $('changed-only').checked = false;
     $('download-report').disabled = false;
     draw();
+    void updateSuite();
     message('Compared ' + events.length + (events.length === 1 ? ' delivery.' : ' deliveries.'));
   } catch (error) {
     lastReport = undefined;
+    currentWorkspace = undefined;
+    suiteVerdict = undefined;
     $('download-report').disabled = true;
     $('results').hidden = true;
     message(error.message, true);
@@ -654,6 +789,81 @@ function draw() {
   ]) $(id).textContent = summary[key].toLocaleString();
   $('results').hidden = false;
   drawList();
+}
+
+async function updateSuite() {
+  const workspace = currentWorkspace;
+  const suite = activeSuite;
+  const report = lastReport;
+  const status = $('suite-status');
+  suiteVerdict = undefined;
+  $('export-repro').disabled = true;
+  $('clear-suite').disabled = !suite;
+  $('suite-failures').replaceChildren();
+  $('suite-failures').hidden = true;
+  status.classList.remove('failing');
+  status.textContent = suite ? 'Checking pinned outcomes…' : 'No expectations pinned.';
+  $('download-report').disabled = Boolean(suite && workspace && report);
+  if (!workspace || !report || !suite) {
+    if (report) drawDetail(report.rows.find(row => row.number === selected));
+    return;
+  }
+  try {
+    const verdict = await runSuite(workspace.deliveries, report.rows, suite);
+    if (currentWorkspace !== workspace || lastReport !== report || activeSuite !== suite) return;
+    suiteVerdict = verdict;
+    $('download-report').disabled = false;
+    status.textContent = verdict.passed + '/' + verdict.pinned + ' passed · ' +
+      verdict.failed + ' failed · ' + verdict.unpinned + ' unpinned';
+    status.classList.toggle('failing', verdict.failed > 0);
+    $('export-repro').disabled = !verdict.failed;
+    $('suite-failures').hidden = !verdict.failed;
+    $('suite-failures').replaceChildren(...verdict.cases.filter(item => !item.pass).map(item => {
+      const entry = element('li');
+      const button = element('button', 'Inspect delivery ' + item.number, 'button discreet');
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        $('changed-only').checked = false;
+        selected = item.number;
+        drawList();
+        $('detail').querySelector('h3')?.focus();
+      });
+      entry.append(button);
+      return entry;
+    }));
+    drawDetail(report.rows.find(row => row.number === selected));
+  } catch (error) {
+    if (currentWorkspace !== workspace || lastReport !== report || activeSuite !== suite) return;
+    $('download-report').disabled = false;
+    status.textContent = error.message;
+    status.classList.add('failing');
+    drawDetail(report.rows.find(row => row.number === selected));
+  }
+}
+
+async function setPin(side, row, all = false) {
+  const workspace = currentWorkspace;
+  const report = lastReport;
+  const previous = activeSuite;
+  const mode = $('pin-mode').value;
+  if (!workspace || !report) return;
+  try {
+    const suite = all
+      ? await pinAll(workspace.deliveries, report.rows, side, mode)
+      : await pinOne(workspace.deliveries, previous, row.number, row[side], mode);
+    if (workspace !== currentWorkspace || previous !== activeSuite) return;
+    activeSuite = suite;
+    workspace.suite = suite;
+    await updateSuite();
+  } catch (error) {
+    message(error.message, true);
+  }
+}
+
+function removePin(number) {
+  activeSuite = unpin(activeSuite, number);
+  if (currentWorkspace) currentWorkspace.suite = activeSuite;
+  void updateSuite();
 }
 
 function drawList() {
@@ -709,7 +919,31 @@ function drawDetail(row) {
     detail.append(element('p', 'Select a delivery to inspect its evidence.', 'empty'));
     return;
   }
-  detail.append(element('h3', 'Delivery ' + row.number + ' · ' + label(row.comparison)));
+  const heading = element('h3', 'Delivery ' + row.number + ' · ' + label(row.comparison));
+  heading.tabIndex = -1;
+  detail.append(heading);
+  const check = suiteVerdict?.cases.find(item => item.number === row.number);
+  if (check) {
+    const detailText = check.pass ? 'Pinned expectation passed.'
+      : 'Pinned expectation failed. ' + (check.changedFields.length
+        ? check.changedFields.map(field => field.path + ' (' + field.kind + ')').join(', ')
+        : 'Expected ' + check.expected + ', got ' + check.actual + '.');
+    detail.append(element('p', detailText, 'detail-check ' + (check.pass ? 'check-pass' : 'check-fail')));
+  }
+  const pins = element('div', undefined, 'pin-controls');
+  for (const [side, caption] of [['baseline', 'Pin baseline outcome'], ['candidate', 'Pin candidate outcome']]) {
+    const button = element('button', caption, 'button discreet');
+    button.type = 'button';
+    button.addEventListener('click', () => void setPin(side, row));
+    pins.append(button);
+  }
+  if (activeSuite?.expectations.some(item => item.number === row.number)) {
+    const button = element('button', 'Remove pin', 'button discreet');
+    button.type = 'button';
+    button.addEventListener('click', () => removePin(row.number));
+    pins.append(button);
+  }
+  detail.append(pins);
   if (row.changes.length) {
     const table = element('table', undefined, 'changes');
     const heading = element('thead');
@@ -765,8 +999,11 @@ async function importWorkspace(event) {
     const workspaceText = await readFile(event.currentTarget, 3_000_000);
     if (workspaceText === null) return;
     const bundle = JSON.parse(workspaceText);
-    if (!bundle || bundle.version !== 1) throw new Error('Choose a version 1 Studio workspace.');
-    analyze(bundle.deliveries, bundle.baseline, bundle.candidate);
+    if (!bundle || ![1, 2].includes(bundle.version)) throw new Error('Choose a Studio workspace.');
+    const comparison = analyze(bundle.deliveries, bundle.baseline, bundle.candidate);
+    const suite = bundle.version === 2 && bundle.suite ? bundle.suite : undefined;
+    if (suite) await runSuite(bundle.deliveries, comparison.rows, suite);
+    activeSuite = suite;
     write('events', bundle.deliveries);
     write('baseline', bundle.baseline);
     write('candidate', bundle.candidate);
@@ -780,6 +1017,22 @@ $('run').addEventListener('click', run);
 $('load-demo').addEventListener('click', () => loadDemo(false));
 $('load-fixed').addEventListener('click', () => loadDemo(true));
 $('changed-only').addEventListener('change', drawList);
+$('pin-baseline').addEventListener('click', () => void setPin('baseline', null, true));
+$('clear-suite').addEventListener('click', () => {
+  activeSuite = undefined;
+  if (currentWorkspace) currentWorkspace.suite = undefined;
+  void updateSuite();
+});
+$('export-repro').addEventListener('click', async () => {
+  if (!currentWorkspace || !suiteVerdict?.failed) return;
+  const workspace = currentWorkspace;
+  try {
+    const repro = await reproduceFailure(workspace, suiteVerdict);
+    if (workspace === currentWorkspace) download('webhook-failing-replay.json', repro);
+  } catch (error) {
+    message(error.message, true);
+  }
+});
 $('workspace-file').addEventListener('change', importWorkspace);
 $('payload-file').addEventListener('change', async event => {
   try {
@@ -793,19 +1046,23 @@ $('payload-file').addEventListener('change', async event => {
     message('Deliveries not opened. ' + error.message, true);
   }
 });
-$('download-workspace').addEventListener('click', () => {
+$('download-workspace').addEventListener('click', async () => {
   try {
     const deliveries = readEvents(editors.events.value);
     const baseline = readContract('baseline');
     const candidate = readContract('candidate');
-    analyze(deliveries, baseline, candidate);
-    download('webhook-studio-workspace.json', { version: 1, deliveries, baseline, candidate });
+    const comparison = analyze(deliveries, baseline, candidate);
+    const suite = activeSuite;
+    if (suite) await runSuite(deliveries, comparison.rows, suite);
+    download('webhook-studio-workspace.json', { version: 2, deliveries, baseline, candidate, suite });
   } catch (error) {
     message('Workspace not saved. ' + error.message, true);
   }
 });
 $('download-report').addEventListener('click', () => {
-  if (lastReport) download('webhook-comparison.json', portableReport(lastReport, $('with-payloads').checked));
+  if (lastReport) download('webhook-comparison.json', {
+    ...portableReport(lastReport, $('with-payloads').checked), regression: suiteVerdict ?? null,
+  });
 });
 for (const editor of Object.values(editors)) {
   editor.addEventListener('input', setOutdated);

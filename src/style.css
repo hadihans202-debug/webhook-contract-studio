@@ -122,3 +122,15 @@ code { font-family:var(--mono); overflow-wrap:anywhere; }
   .button { padding:7px; }
   .button.primary { padding:9px 10px; }
 }
+
+.suite-panel { margin-top:13px; padding:11px 14px; }
+.suite-main,.suite-controls,.pin-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.suite-main { justify-content:space-between; }
+#suite-status { margin-top:3px; font-size:.82rem; color:var(--muted); }
+#suite-status.failing { color:#92401f; font-weight:660; }
+#pin-mode { max-width:100%; border:1px solid var(--border); padding:5px; font:inherit; color:var(--ink); background:var(--panel); }
+.suite-failures { list-style:none; display:flex; flex-wrap:wrap; gap:5px; padding:0; margin:10px 0 0; }
+.pin-controls { margin:0 0 10px; }
+.detail-check { margin:-4px 0 9px; font-size:.83rem; color:var(--muted); }
+.check-fail { color:#92401f; }
+.check-pass { color:var(--green); }

@@ -3,6 +3,9 @@ const $ = (id) => document.getElementById(id);
 const editors = { baseline: $('baseline'), candidate: $('candidate'), events: $('events') };
 const contractTabs = [...document.querySelectorAll('[data-editor]')];
 let lastReport;
+let currentWorkspace;
+let activeSuite;
+let suiteVerdict;
 let selected = 1;
 
 function element(tag, text, className) {
@@ -24,6 +27,8 @@ function message(value, error = false) {
 
 function setOutdated() {
   lastReport = undefined;
+  currentWorkspace = undefined;
+  suiteVerdict = undefined;
   $('download-report').disabled = true;
   $('results').hidden = true;
   message('Inputs changed. Run the comparison to refresh results.');
@@ -54,6 +59,7 @@ function loadDemo(useFixed = false) {
   write('baseline', demos.baseline);
   write('candidate', useFixed ? demos.fixed : demos.candidate);
   write('events', demos.events);
+  activeSuite = structuredClone(demos.suite);
   editorTab('candidate');
   run();
 }
@@ -69,13 +75,18 @@ function run() {
     const baseline = readContract('baseline');
     const candidate = readContract('candidate');
     lastReport = analyze(events, baseline, candidate);
+    currentWorkspace = { version: 2, deliveries: events, baseline, candidate, suite: activeSuite };
+    suiteVerdict = undefined;
     selected = lastReport.rows.find(row => row.comparison !== 'unchanged')?.number ?? 1;
     $('changed-only').checked = false;
     $('download-report').disabled = false;
     draw();
+    void updateSuite();
     message('Compared ' + events.length + (events.length === 1 ? ' delivery.' : ' deliveries.'));
   } catch (error) {
     lastReport = undefined;
+    currentWorkspace = undefined;
+    suiteVerdict = undefined;
     $('download-report').disabled = true;
     $('results').hidden = true;
     message(error.message, true);
@@ -91,6 +102,81 @@ function draw() {
   ]) $(id).textContent = summary[key].toLocaleString();
   $('results').hidden = false;
   drawList();
+}
+
+async function updateSuite() {
+  const workspace = currentWorkspace;
+  const suite = activeSuite;
+  const report = lastReport;
+  const status = $('suite-status');
+  suiteVerdict = undefined;
+  $('export-repro').disabled = true;
+  $('clear-suite').disabled = !suite;
+  $('suite-failures').replaceChildren();
+  $('suite-failures').hidden = true;
+  status.classList.remove('failing');
+  status.textContent = suite ? 'Checking pinned outcomes…' : 'No expectations pinned.';
+  $('download-report').disabled = Boolean(suite && workspace && report);
+  if (!workspace || !report || !suite) {
+    if (report) drawDetail(report.rows.find(row => row.number === selected));
+    return;
+  }
+  try {
+    const verdict = await runSuite(workspace.deliveries, report.rows, suite);
+    if (currentWorkspace !== workspace || lastReport !== report || activeSuite !== suite) return;
+    suiteVerdict = verdict;
+    $('download-report').disabled = false;
+    status.textContent = verdict.passed + '/' + verdict.pinned + ' passed · ' +
+      verdict.failed + ' failed · ' + verdict.unpinned + ' unpinned';
+    status.classList.toggle('failing', verdict.failed > 0);
+    $('export-repro').disabled = !verdict.failed;
+    $('suite-failures').hidden = !verdict.failed;
+    $('suite-failures').replaceChildren(...verdict.cases.filter(item => !item.pass).map(item => {
+      const entry = element('li');
+      const button = element('button', 'Inspect delivery ' + item.number, 'button discreet');
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        $('changed-only').checked = false;
+        selected = item.number;
+        drawList();
+        $('detail').querySelector('h3')?.focus();
+      });
+      entry.append(button);
+      return entry;
+    }));
+    drawDetail(report.rows.find(row => row.number === selected));
+  } catch (error) {
+    if (currentWorkspace !== workspace || lastReport !== report || activeSuite !== suite) return;
+    $('download-report').disabled = false;
+    status.textContent = error.message;
+    status.classList.add('failing');
+    drawDetail(report.rows.find(row => row.number === selected));
+  }
+}
+
+async function setPin(side, row, all = false) {
+  const workspace = currentWorkspace;
+  const report = lastReport;
+  const previous = activeSuite;
+  const mode = $('pin-mode').value;
+  if (!workspace || !report) return;
+  try {
+    const suite = all
+      ? await pinAll(workspace.deliveries, report.rows, side, mode)
+      : await pinOne(workspace.deliveries, previous, row.number, row[side], mode);
+    if (workspace !== currentWorkspace || previous !== activeSuite) return;
+    activeSuite = suite;
+    workspace.suite = suite;
+    await updateSuite();
+  } catch (error) {
+    message(error.message, true);
+  }
+}
+
+function removePin(number) {
+  activeSuite = unpin(activeSuite, number);
+  if (currentWorkspace) currentWorkspace.suite = activeSuite;
+  void updateSuite();
 }
 
 function drawList() {
@@ -146,7 +232,31 @@ function drawDetail(row) {
     detail.append(element('p', 'Select a delivery to inspect its evidence.', 'empty'));
     return;
   }
-  detail.append(element('h3', 'Delivery ' + row.number + ' · ' + label(row.comparison)));
+  const heading = element('h3', 'Delivery ' + row.number + ' · ' + label(row.comparison));
+  heading.tabIndex = -1;
+  detail.append(heading);
+  const check = suiteVerdict?.cases.find(item => item.number === row.number);
+  if (check) {
+    const detailText = check.pass ? 'Pinned expectation passed.'
+      : 'Pinned expectation failed. ' + (check.changedFields.length
+        ? check.changedFields.map(field => field.path + ' (' + field.kind + ')').join(', ')
+        : 'Expected ' + check.expected + ', got ' + check.actual + '.');
+    detail.append(element('p', detailText, 'detail-check ' + (check.pass ? 'check-pass' : 'check-fail')));
+  }
+  const pins = element('div', undefined, 'pin-controls');
+  for (const [side, caption] of [['baseline', 'Pin baseline outcome'], ['candidate', 'Pin candidate outcome']]) {
+    const button = element('button', caption, 'button discreet');
+    button.type = 'button';
+    button.addEventListener('click', () => void setPin(side, row));
+    pins.append(button);
+  }
+  if (activeSuite?.expectations.some(item => item.number === row.number)) {
+    const button = element('button', 'Remove pin', 'button discreet');
+    button.type = 'button';
+    button.addEventListener('click', () => removePin(row.number));
+    pins.append(button);
+  }
+  detail.append(pins);
   if (row.changes.length) {
     const table = element('table', undefined, 'changes');
     const heading = element('thead');
@@ -202,8 +312,11 @@ async function importWorkspace(event) {
     const workspaceText = await readFile(event.currentTarget, 3_000_000);
     if (workspaceText === null) return;
     const bundle = JSON.parse(workspaceText);
-    if (!bundle || bundle.version !== 1) throw new Error('Choose a version 1 Studio workspace.');
-    analyze(bundle.deliveries, bundle.baseline, bundle.candidate);
+    if (!bundle || ![1, 2].includes(bundle.version)) throw new Error('Choose a Studio workspace.');
+    const comparison = analyze(bundle.deliveries, bundle.baseline, bundle.candidate);
+    const suite = bundle.version === 2 && bundle.suite ? bundle.suite : undefined;
+    if (suite) await runSuite(bundle.deliveries, comparison.rows, suite);
+    activeSuite = suite;
     write('events', bundle.deliveries);
     write('baseline', bundle.baseline);
     write('candidate', bundle.candidate);
@@ -217,6 +330,22 @@ $('run').addEventListener('click', run);
 $('load-demo').addEventListener('click', () => loadDemo(false));
 $('load-fixed').addEventListener('click', () => loadDemo(true));
 $('changed-only').addEventListener('change', drawList);
+$('pin-baseline').addEventListener('click', () => void setPin('baseline', null, true));
+$('clear-suite').addEventListener('click', () => {
+  activeSuite = undefined;
+  if (currentWorkspace) currentWorkspace.suite = undefined;
+  void updateSuite();
+});
+$('export-repro').addEventListener('click', async () => {
+  if (!currentWorkspace || !suiteVerdict?.failed) return;
+  const workspace = currentWorkspace;
+  try {
+    const repro = await reproduceFailure(workspace, suiteVerdict);
+    if (workspace === currentWorkspace) download('webhook-failing-replay.json', repro);
+  } catch (error) {
+    message(error.message, true);
+  }
+});
 $('workspace-file').addEventListener('change', importWorkspace);
 $('payload-file').addEventListener('change', async event => {
   try {
@@ -230,19 +359,23 @@ $('payload-file').addEventListener('change', async event => {
     message('Deliveries not opened. ' + error.message, true);
   }
 });
-$('download-workspace').addEventListener('click', () => {
+$('download-workspace').addEventListener('click', async () => {
   try {
     const deliveries = readEvents(editors.events.value);
     const baseline = readContract('baseline');
     const candidate = readContract('candidate');
-    analyze(deliveries, baseline, candidate);
-    download('webhook-studio-workspace.json', { version: 1, deliveries, baseline, candidate });
+    const comparison = analyze(deliveries, baseline, candidate);
+    const suite = activeSuite;
+    if (suite) await runSuite(deliveries, comparison.rows, suite);
+    download('webhook-studio-workspace.json', { version: 2, deliveries, baseline, candidate, suite });
   } catch (error) {
     message('Workspace not saved. ' + error.message, true);
   }
 });
 $('download-report').addEventListener('click', () => {
-  if (lastReport) download('webhook-comparison.json', portableReport(lastReport, $('with-payloads').checked));
+  if (lastReport) download('webhook-comparison.json', {
+    ...portableReport(lastReport, $('with-payloads').checked), regression: suiteVerdict ?? null,
+  });
 });
 for (const editor of Object.values(editors)) {
   editor.addEventListener('input', setOutdated);

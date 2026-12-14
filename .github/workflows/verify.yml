@@ -17,7 +17,15 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node --test
       - run: node build.mjs
-      - run: git diff --exit-code -- index.html
+      - run: git diff --exit-code -- index.html fixtures/demo-workspace.json
+      - name: Verify the broken and repaired contract against the same suite
+        shell: bash
+        run: |
+          status=0
+          node check.mjs --workspace fixtures/demo-workspace.json --repro failure.json || status=$?
+          test "$status" -eq 1
+          node check.mjs --workspace failure.json --candidate fixtures/fixed.json
+          node check.mjs --workspace fixtures/demo-workspace.json --candidate fixtures/fixed.json
       - uses: actions/upload-artifact@v7
         with:
           name: webhook-contract-studio-node-${{ matrix.node }}

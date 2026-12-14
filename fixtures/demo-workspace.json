@@ -1,0 +1,422 @@
+{
+  "version": 2,
+  "deliveries": [
+    {
+      "headers": {
+        "deliveryId": "evt-001"
+      },
+      "body": {
+        "type": "ContactCreate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:00:00Z",
+        "dnd": false,
+        "email": " Example.Customer@example.test ",
+        "phone": " +1 (202) 555-0145 "
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-001"
+      },
+      "body": {
+        "type": "ContactCreate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:00:00Z",
+        "dnd": false,
+        "email": " Example.Customer@example.test ",
+        "phone": " +1 (202) 555-0145 "
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-002"
+      },
+      "body": {
+        "type": "ContactUpdate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:15:00Z",
+        "dnd": true,
+        "email": "example.customer@example.test"
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-003"
+      },
+      "body": {
+        "type": "ContactUpdate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:04:00Z",
+        "dnd": false,
+        "email": "example.customer@example.test"
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-001"
+      },
+      "body": {
+        "type": "ContactCreate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:00:00Z",
+        "dnd": true,
+        "email": " Example.Customer@example.test ",
+        "phone": " +1 (202) 555-0145 "
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-004"
+      },
+      "body": {
+        "type": "ContactCreate",
+        "id": "contact-42",
+        "locationId": "demo-west",
+        "dateUpdated": "2026-07-01T08:00:00Z",
+        "dnd": false
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-005"
+      },
+      "body": {
+        "type": "ContactUpdate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-02-30T08:00:00Z",
+        "dnd": false,
+        "email": "june@example.test"
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-006"
+      },
+      "body": {
+        "type": "ContactUpdate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:22:00Z",
+        "dnd": false,
+        "email": "june@example.test",
+        "phone": "03001234567"
+      }
+    },
+    {
+      "headers": {
+        "deliveryId": "evt-007"
+      },
+      "body": {
+        "type": "ContactUpdate",
+        "id": "contact-42",
+        "locationId": "demo-east",
+        "dateUpdated": "2026-07-01T08:15:00Z",
+        "dnd": true,
+        "email": "example.customer@example.test"
+      }
+    }
+  ],
+  "baseline": {
+    "name": "Current contact sync",
+    "input": {
+      "headers.deliveryId": {
+        "type": "string",
+        "required": true
+      },
+      "body.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "ContactCreate",
+          "ContactUpdate"
+        ]
+      },
+      "body.id": {
+        "type": "string",
+        "required": true
+      },
+      "body.locationId": {
+        "type": "string",
+        "required": true
+      },
+      "body.dateUpdated": {
+        "type": "datetime",
+        "required": true
+      },
+      "body.dnd": {
+        "type": "boolean",
+        "required": true
+      },
+      "body.email": {
+        "type": "string"
+      },
+      "body.phone": {
+        "type": "string"
+      }
+    },
+    "output": {
+      "event": {
+        "type": "string",
+        "required": true
+      },
+      "account.id": {
+        "type": "string",
+        "required": true
+      },
+      "contact.id": {
+        "type": "string",
+        "required": true
+      },
+      "contact.email": {
+        "type": "string"
+      },
+      "contact.phone": {
+        "type": "string"
+      },
+      "contact.canMessage": {
+        "type": "boolean",
+        "required": true
+      },
+      "updatedAt": {
+        "type": "datetime",
+        "required": true
+      }
+    },
+    "map": [
+      {
+        "from": "body.type",
+        "to": "event"
+      },
+      {
+        "from": "body.locationId",
+        "to": "account.id"
+      },
+      {
+        "from": "body.id",
+        "to": "contact.id"
+      },
+      {
+        "from": "body.email",
+        "to": "contact.email",
+        "op": "lower"
+      },
+      {
+        "from": "body.phone",
+        "to": "contact.phone",
+        "op": "phone"
+      },
+      {
+        "from": "body.dnd",
+        "to": "contact.canMessage",
+        "op": "not"
+      },
+      {
+        "from": "body.dateUpdated",
+        "to": "updatedAt",
+        "op": "utc"
+      }
+    ],
+    "delivery": {
+      "id": "headers.deliveryId",
+      "aggregate": [
+        "body.locationId",
+        "body.id"
+      ],
+      "clock": "body.dateUpdated"
+    }
+  },
+  "candidate": {
+    "name": "Proposed refactor",
+    "input": {
+      "headers.deliveryId": {
+        "type": "string",
+        "required": true
+      },
+      "body.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "ContactCreate",
+          "ContactUpdate"
+        ]
+      },
+      "body.id": {
+        "type": "string",
+        "required": true
+      },
+      "body.locationId": {
+        "type": "string",
+        "required": true
+      },
+      "body.dateUpdated": {
+        "type": "datetime",
+        "required": true
+      },
+      "body.dnd": {
+        "type": "boolean",
+        "required": true
+      },
+      "body.email": {
+        "type": "string"
+      },
+      "body.phone": {
+        "type": "string"
+      }
+    },
+    "output": {
+      "event": {
+        "type": "string",
+        "required": true
+      },
+      "account.id": {
+        "type": "string",
+        "required": true
+      },
+      "contact.id": {
+        "type": "string",
+        "required": true
+      },
+      "contact.email": {
+        "type": "string",
+        "required": true
+      },
+      "contact.phone": {
+        "type": "string"
+      },
+      "contact.canMessage": {
+        "type": "boolean",
+        "required": true
+      },
+      "updatedAt": {
+        "type": "datetime",
+        "required": true
+      }
+    },
+    "map": [
+      {
+        "from": "body.type",
+        "to": "event"
+      },
+      {
+        "from": "body.locationId",
+        "to": "account.id"
+      },
+      {
+        "from": "body.id",
+        "to": "contact.id"
+      },
+      {
+        "from": "body.email",
+        "to": "contact.email",
+        "op": "lower"
+      },
+      {
+        "from": "body.phone",
+        "to": "contact.phone",
+        "op": "phone"
+      },
+      {
+        "from": "body.dnd",
+        "to": "contact.canMessage",
+        "op": "boolean"
+      },
+      {
+        "from": "body.dateUpdated",
+        "to": "updatedAt",
+        "op": "utc"
+      }
+    ],
+    "delivery": {
+      "id": "headers.deliveryId",
+      "aggregate": [
+        "body.locationId",
+        "body.id"
+      ],
+      "clock": "body.dateUpdated"
+    }
+  },
+  "suite": {
+    "version": 1,
+    "sequence": "a8cc646539a3555af68f53b1fc1f80430d6541cf91af7b3013bf428c790356d6",
+    "expectations": [
+      {
+        "number": 1,
+        "status": "accepted",
+        "output": {
+          "event": "ContactCreate",
+          "account": {
+            "id": "demo-east"
+          },
+          "contact": {
+            "id": "contact-42",
+            "email": "example.customer@example.test",
+            "phone": "+12025550145",
+            "canMessage": true
+          },
+          "updatedAt": "2026-07-01T08:00:00.000Z"
+        }
+      },
+      {
+        "number": 2,
+        "status": "duplicate"
+      },
+      {
+        "number": 3,
+        "status": "accepted",
+        "output": {
+          "event": "ContactUpdate",
+          "account": {
+            "id": "demo-east"
+          },
+          "contact": {
+            "id": "contact-42",
+            "email": "example.customer@example.test",
+            "canMessage": false
+          },
+          "updatedAt": "2026-07-01T08:15:00.000Z"
+        }
+      },
+      {
+        "number": 4,
+        "status": "stale"
+      },
+      {
+        "number": 5,
+        "status": "conflict"
+      },
+      {
+        "number": 6,
+        "status": "accepted",
+        "output": {
+          "event": "ContactCreate",
+          "account": {
+            "id": "demo-west"
+          },
+          "contact": {
+            "id": "contact-42",
+            "canMessage": true
+          },
+          "updatedAt": "2026-07-01T08:00:00.000Z"
+        }
+      },
+      {
+        "number": 7,
+        "status": "invalid"
+      },
+      {
+        "number": 8,
+        "status": "invalid"
+      },
+      {
+        "number": 9,
+        "status": "duplicate"
+      }
+    ]
+  }
+}
