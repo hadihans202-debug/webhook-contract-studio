@@ -1,0 +1,109 @@
+{
+  "name": "Corrected refactor",
+  "input": {
+    "headers.deliveryId": {
+      "type": "string",
+      "required": true
+    },
+    "body.type": {
+      "type": "string",
+      "required": true,
+      "enum": [
+        "ContactCreate",
+        "ContactUpdate"
+      ]
+    },
+    "body.id": {
+      "type": "string",
+      "required": true
+    },
+    "body.locationId": {
+      "type": "string",
+      "required": true
+    },
+    "body.dateUpdated": {
+      "type": "datetime",
+      "required": true
+    },
+    "body.dnd": {
+      "type": "boolean",
+      "required": true
+    },
+    "body.email": {
+      "type": "string"
+    },
+    "body.phone": {
+      "type": "string"
+    }
+  },
+  "output": {
+    "event": {
+      "type": "string",
+      "required": true
+    },
+    "account.id": {
+      "type": "string",
+      "required": true
+    },
+    "contact.id": {
+      "type": "string",
+      "required": true
+    },
+    "contact.email": {
+      "type": "string"
+    },
+    "contact.phone": {
+      "type": "string"
+    },
+    "contact.canMessage": {
+      "type": "boolean",
+      "required": true
+    },
+    "updatedAt": {
+      "type": "datetime",
+      "required": true
+    }
+  },
+  "map": [
+    {
+      "from": "body.type",
+      "to": "event"
+    },
+    {
+      "from": "body.locationId",
+      "to": "account.id"
+    },
+    {
+      "from": "body.id",
+      "to": "contact.id"
+    },
+    {
+      "from": "body.email",
+      "to": "contact.email",
+      "op": "lower"
+    },
+    {
+      "from": "body.phone",
+      "to": "contact.phone",
+      "op": "phone"
+    },
+    {
+      "from": "body.dnd",
+      "to": "contact.canMessage",
+      "op": "not"
+    },
+    {
+      "from": "body.dateUpdated",
+      "to": "updatedAt",
+      "op": "utc"
+    }
+  ],
+  "delivery": {
+    "id": "headers.deliveryId",
+    "aggregate": [
+      "body.locationId",
+      "body.id"
+    ],
+    "clock": "body.dateUpdated"
+  }
+}

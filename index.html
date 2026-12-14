@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Webhook Contract Studio</title>
+<style>:root {
+  color-scheme: light;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #211f1a;
+  background: #f2f0e8;
+  --ink: #211f1a;
+  --muted: #625d50;
+  --panel: #fffdf8;
+  --border: #d8d3c5;
+  --green: #26483f;
+  --dark-green: #172f29;
+  --accent: #9b4526;
+  --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button,input,textarea { font: inherit; }
+button,label.file-button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .6; }
+button:focus-visible, a:focus-visible, label.file-button:focus-within, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid #b34b2c;
+  outline-offset: 2px;
+}
+[hidden] { display: none !important; }
+.skip { position: absolute; left: 12px; top: -100px; padding: 10px; background: white; color: black; z-index: 2; }
+.skip:focus { top: 10px; }
+.mast { background: var(--dark-green); color: #f6f6ea; }
+.mast-inner, main { width: min(100% - 64px, 1320px); margin-inline: auto; }
+.mast-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 70px; }
+.brand { color: inherit; text-decoration: none; display: flex; gap: 9px; align-items: center; font-weight: 730; }
+.brand-mark { width: 28px; height: 28px; line-height: 26px; text-align: center; border: 1px solid #849b8a; border-radius: 3px; font-size: 20px; }
+.header-actions,.toolbar,.result-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.button { border:1px solid var(--border); background: var(--panel); color:var(--ink); border-radius: 4px; padding: 8px 12px; font-size: .86rem; font-weight: 640; line-height: 1.35; white-space: nowrap; }
+.button:hover:not(:disabled) { border-color: var(--green); background: #e9ede4; }
+.button.discreet { background: transparent; }
+.button.primary { background:var(--green); border-color:var(--green); color:#fff; padding: 11px 15px; }
+.button.primary:hover { background: var(--dark-green); color: #fff; }
+.button.primary span { margin-left: 5px; }
+.mast .button { color: #f6f6ea; border-color: #819587; background: transparent; }
+.mast .button:hover { background: #35584b; color: white; border-color: #a7b9a8; }
+.file-button { display: inline-grid; place-items: center; position: relative; overflow: hidden; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+main { padding-block: 34px 60px; }
+.intro { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin:0 0 21px; }
+h1,h2,h3,h4,p { margin:0; }
+h1 { font: normal clamp(2.45rem, 5.3vw, 4.5rem)/1.01 Georgia,serif; letter-spacing: -.06em; color:var(--dark-green); }
+h2 { font-size:1.2rem; letter-spacing:-.035em; }
+h3 { font-size:1.03rem; letter-spacing:-.023em; }
+h4 { font-size:.9rem; }
+.intro p { margin-top:10px; color:var(--muted); }
+.offline { display:flex; gap:7px; align-items:center; color:var(--green); font-size:.8rem; white-space:nowrap; }
+.offline span { width:8px; height:8px; border-radius:10px; background:#488253; }
+.panel { min-width:0; background:var(--panel); border:1px solid var(--border); border-radius: 7px; }
+.inputs { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel-heading { padding: 13px 15px 9px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; }
+.panel-heading p, .result-heading p { margin-top:3px; color:var(--muted); font-size:.83rem; }
+textarea { display:block; width:calc(100% - 28px); margin:0 14px 13px; padding: 10px 12px; font: .83rem/1.55 var(--mono); color:var(--ink); background:#f8f6ed; border:1px solid var(--border); border-radius: 4px; min-height:182px; resize: vertical; }
+#events { min-height:215px; }
+.tabs { display:flex; gap:5px; margin:0 14px 6px; }
+.tabs button { min-width:95px; background:transparent; border:0; border-bottom:2px solid transparent; padding:6px 10px; color:var(--muted); font-size:.84rem; }
+.tabs button[aria-selected=true] { color:var(--green); font-weight:700; border-bottom-color:var(--green); background:#edf0e6; }
+.toolbar { margin:12px 0 27px; }
+#status { margin-left:auto; color:var(--green); font-size:.86rem; }
+#status.error { color:#8f351d; font-weight:650; }
+.result-heading { border-top:1px solid var(--border); padding:15px 0 10px; display:flex; gap:12px; flex-wrap:wrap; justify-content:space-between; align-items:center; }
+.result-heading h2 { color:var(--dark-green); }
+.check { font-size:.82rem; display:flex; align-items:center; gap:5px; color:var(--muted); }
+.check input { accent-color:var(--green); }
+.summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid #b7c2b3; background:#b7c2b3; gap:1px; border-radius:5px; overflow:hidden; }
+.summary div { background:#e6eae0; padding:9px 13px; }
+.summary span { color:#425345; font-size:.78rem; display:block; }
+.summary strong { display:block; font: clamp(1.5rem,3.3vw,2.1rem)/1.08 Georgia,serif; color:var(--dark-green); }
+.results-grid { margin-top:13px; display:grid; grid-template-columns:minmax(245px, .78fr) minmax(0, 1.32fr); gap:14px; }
+.row-list { padding:0; margin:0; list-style:none; max-height:520px; overflow:auto; }
+.delivery { display:flex; align-items:center; width:100%; border:0; border-top:1px solid var(--border); background:transparent; gap:9px; text-align:left; color:var(--ink); padding:9px 11px; font-size:.78rem; }
+.delivery:hover,.delivery[aria-current=true] { background:#eeeee2; }
+.delivery[aria-current=true] { box-shadow:inset 3px 0 var(--green); }
+.delivery-number { font: .8rem var(--mono); color:var(--muted); }
+.delivery-status { display:inline-flex; flex-wrap:wrap; align-items:center; gap:3px; }
+.arrow { color:var(--muted); }
+.comparison { margin-left:auto; text-align:right; }
+.quiet { color:var(--muted); }
+.flagged { color:#92401f; font-weight:660; }
+.pill { display:inline-block; font-size:.73rem; border-radius:3px; background:#ebe7d9; color:#524938; padding:2px 5px; font-weight:650; white-space:nowrap; }
+.pill.good { background:#e2eadf; color:#27503d; }
+.pill.warning { background:#f8e4d6; color:#863a25; }
+.detail { padding:13px 15px; }
+.detail h3 { margin-bottom:11px; }
+.table-wrap { overflow-x:auto; }
+.changes { width:100%; border-collapse:collapse; margin-bottom:13px; table-layout:fixed; }
+.changes th,.changes td { text-align:left; font-size:.8rem; padding:6px 7px; vertical-align:top; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.changes th { font-weight:660; background:#efebdf; }
+.change-type { display:block; color:#92401f; font: .72rem var(--mono); margin-top:2px; }
+.evidence-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.evidence-column { min-width:0; }
+.evidence-column h4 { margin-bottom:7px; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:330px; overflow:auto; margin:0; border:1px solid var(--border); background:#f7f5ec; border-radius:4px; padding:8px; font: .74rem/1.45 var(--mono); }
+code { font-family:var(--mono); overflow-wrap:anywhere; }
+.issues { list-style:none; padding:0; margin:0; line-height:1.45; font-size:.83rem; }
+.issues li { margin-bottom:7px; padding:6px 8px; background:#f8ecdf; overflow-wrap:anywhere; }
+.issues span { display:block; }
+.empty { padding:13px; color:var(--muted); }
+.help { margin:20px 0 0; border-top:1px solid var(--border); padding-top:12px; color:var(--muted); font-size:.87rem; }
+.help summary { color:var(--green); font-weight:700; cursor:pointer; }
+.help p { margin-top:8px; max-width:76ch; }
+@media(max-width:950px) {
+  .mast-inner,main { width:calc(100% - 32px); }
+  .results-grid { grid-template-columns:1fr; gap:10px; }
+  .row-list { max-height:230px; }
+  #status { width:100%; margin-left:0; }
+}
+@media(max-width:620px) {
+  main { padding-top:22px; }
+  .mast-inner { padding-block:10px; align-items:flex-start; flex-direction:column; }
+  .mast .button { font-size:.76rem; }
+  .intro { align-items:flex-start; flex-direction:column; }
+  .inputs,.evidence-grid { grid-template-columns:1fr; }
+  .summary { grid-template-columns:1fr 1fr; }
+  .intro p { font-size:.88rem; }
+  .panel-heading { padding:10px 10px 8px; }
+  .toolbar { gap:6px; margin-bottom:16px; }
+  .button { padding:7px; }
+  .button.primary { padding:9px 10px; }
+}</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the workspace</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">⇄</span> Webhook Contract Studio</a>
+    <div class="header-actions">
+      <label class="button discreet file-button">Open workspace<input type="file" id="workspace-file" accept=".json,application/json" aria-label="Open workspace"></label>
+      <button type="button" class="button" id="download-workspace">Save workspace</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="intro">
+    <div><h1>Test a webhook change</h1><p>Replay the same deliveries against two mappings. Inspect changes before they reach your automation.</p></div>
+    <div class="offline"><span aria-hidden="true"></span>Offline processing</div>
+  </section>
+  <section aria-label="Inputs" class="inputs">
+    <div class="panel">
+      <div class="panel-heading">
+        <div><h2>Deliveries</h2><p>Paste JSON or JSONL, or open a local file.</p></div>
+        <label class="button discreet file-button">Open file<input type="file" id="payload-file" accept=".json,.jsonl,.ndjson,.txt,application/json,text/plain" aria-label="Open deliveries file"></label>
+      </div>
+      <textarea id="events" aria-label="Deliveries JSON or JSONL" spellcheck="false" wrap="off"></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-heading">
+        <div><h2>Contracts</h2><p>Define input fields, mapping, output checks, and delivery rules.</p></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Contract editor">
+        <button id="tab-baseline" type="button" role="tab" data-editor="baseline" aria-controls="panel-baseline" aria-selected="false" tabindex="-1">Baseline</button>
+        <button id="tab-candidate" type="button" role="tab" data-editor="candidate" aria-controls="panel-candidate" aria-selected="true">Candidate</button>
+      </div>
+      <div id="panel-baseline" role="tabpanel" aria-labelledby="tab-baseline" hidden>
+        <textarea id="baseline" aria-label="Baseline contract JSON" spellcheck="false" wrap="off"></textarea>
+      </div>
+      <div id="panel-candidate" role="tabpanel" aria-labelledby="tab-candidate">
+        <textarea id="candidate" aria-label="Candidate contract JSON" spellcheck="false" wrap="off"></textarea>
+      </div>
+    </div>
+  </section>
+  <div class="toolbar">
+    <button id="run" type="button" class="button primary">Run comparison <span aria-hidden="true">→</span></button>
+    <button id="load-demo" type="button" class="button discreet">Load broken example</button>
+    <button id="load-fixed" type="button" class="button discreet">Load corrected example</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+  <section id="results" aria-labelledby="results-title" hidden>
+    <div class="result-heading">
+      <div><h2 id="results-title">Comparison results</h2><p id="result-caption"></p></div>
+      <div class="result-actions">
+        <label class="check"><input type="checkbox" id="with-payloads"> Include mapped values in report</label>
+        <button id="download-report" type="button" class="button" disabled>Download report</button>
+      </div>
+    </div>
+    <div class="summary" aria-label="Result summary">
+      <div><span>Deliveries replayed</span><strong id="count-deliveries">0</strong></div>
+      <div><span>Changed</span><strong id="count-changed">0</strong></div>
+      <div><span>New rejections</span><strong id="count-rejections">0</strong></div>
+      <div><span>New acceptances</span><strong id="count-acceptances">0</strong></div>
+    </div>
+    <div class="results-grid">
+      <section class="panel result-list" aria-labelledby="delivery-title">
+        <div class="panel-heading">
+          <div><h3 id="delivery-title">Delivery log</h3><p id="visible-count" aria-live="polite"></p></div>
+          <label class="check"><input type="checkbox" id="changed-only"> Changed only</label>
+        </div>
+        <ul id="row-list" class="row-list"></ul>
+      </section>
+      <section class="panel detail" id="detail" aria-label="Delivery evidence"></section>
+    </div>
+  </section>
+  <details class="help">
+    <summary>Contract reference</summary>
+    <p>Each <code>input</code> and <code>output</code> field path has a <code>type</code> and optional <code>required</code>, <code>nullable</code>, or <code>enum</code>. An input can contain extra fields.</p>
+    <p>Each <code>map</code> rule pairs <code>from</code> with <code>to</code>. Use <code>copy</code>, <code>trim</code>, <code>lower</code>, <code>integer</code>, <code>boolean</code>, <code>not</code>, <code>phone</code>, or <code>utc</code>. A <code>default</code> is used when the source field is missing.</p>
+    <p>Optional <code>delivery</code> rules declare an <code>id</code>, an <code>aggregate</code> array of record-key paths, and a UTC <code>clock</code>. The app checks delivery order independently for each contract, starting with an empty history.</p>
+    <p>A workspace contains your original deliveries and both contracts. Export it only where you intend to share those inputs.</p>
+  </details>
+</main>
+<script id="demo-data" type="application/json">{"baseline":{"name":"Current contact sync","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"candidate":{"name":"Proposed refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string","required":true},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"boolean"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"fixed":{"name":"Corrected refactor","input":{"headers.deliveryId":{"type":"string","required":true},"body.type":{"type":"string","required":true,"enum":["ContactCreate","ContactUpdate"]},"body.id":{"type":"string","required":true},"body.locationId":{"type":"string","required":true},"body.dateUpdated":{"type":"datetime","required":true},"body.dnd":{"type":"boolean","required":true},"body.email":{"type":"string"},"body.phone":{"type":"string"}},"output":{"event":{"type":"string","required":true},"account.id":{"type":"string","required":true},"contact.id":{"type":"string","required":true},"contact.email":{"type":"string"},"contact.phone":{"type":"string"},"contact.canMessage":{"type":"boolean","required":true},"updatedAt":{"type":"datetime","required":true}},"map":[{"from":"body.type","to":"event"},{"from":"body.locationId","to":"account.id"},{"from":"body.id","to":"contact.id"},{"from":"body.email","to":"contact.email","op":"lower"},{"from":"body.phone","to":"contact.phone","op":"phone"},{"from":"body.dnd","to":"contact.canMessage","op":"not"},{"from":"body.dateUpdated","to":"updatedAt","op":"utc"}],"delivery":{"id":"headers.deliveryId","aggregate":["body.locationId","body.id"],"clock":"body.dateUpdated"}},"events":[{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":false,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-002"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-003"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:04:00Z","dnd":false,"email":"example.customer@example.test"}},{"headers":{"deliveryId":"evt-001"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:00:00Z","dnd":true,"email":" Example.Customer@example.test ","phone":" +1 (202) 555-0145 "}},{"headers":{"deliveryId":"evt-004"},"body":{"type":"ContactCreate","id":"contact-42","locationId":"demo-west","dateUpdated":"2026-07-01T08:00:00Z","dnd":false}},{"headers":{"deliveryId":"evt-005"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-02-30T08:00:00Z","dnd":false,"email":"june@example.test"}},{"headers":{"deliveryId":"evt-006"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:22:00Z","dnd":false,"email":"june@example.test","phone":"03001234567"}},{"headers":{"deliveryId":"evt-007"},"body":{"type":"ContactUpdate","id":"contact-42","locationId":"demo-east","dateUpdated":"2026-07-01T08:15:00Z","dnd":true,"email":"example.customer@example.test"}}]}</script>
+<script>"use strict";
+const missing = Symbol('missing');
+const jsonObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const types = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array', 'datetime']);
+const operations = new Set(['copy', 'trim', 'lower', 'integer', 'boolean', 'not', 'phone', 'utc']);
+const restricted = new Set(['__proto__', 'prototype', 'constructor']);
+
+function checkKeys(object, allowed, label) {
+  if (!jsonObject(object)) throw new Error(label + ' must be an object.');
+  for (const key of Object.keys(object)) {
+    if (!allowed.includes(key)) throw new Error(label + ' has an unknown option: ' + key + '.');
+  }
+}
+
+function pathSegments(path, label, write = false) {
+  if (typeof path !== 'string' || path.length > 160) throw new Error(label + ' must be a field path.');
+  const parts = path.split('.');
+  if (parts.length > 12 || parts.some(part => !/^[A-Za-z_][A-Za-z0-9_-]*$|^(?:0|[1-9]\d*)$/.test(part) ||
+      restricted.has(part) || (write && /^\d/.test(part)))) {
+    throw new Error(label + ' is an invalid field path: ' + path + '.');
+  }
+  return parts;
+}
+
+function read(object, parts) {
+  let value = object;
+  for (const part of parts) {
+    if ((!jsonObject(value) && !Array.isArray(value)) || !Object.hasOwn(value, part)) return missing;
+    value = value[part];
+  }
+  return value;
+}
+
+function assign(object, parts, value) {
+  let parent = object;
+  for (const part of parts.slice(0, -1)) {
+    if (!Object.hasOwn(parent, part)) parent[part] = {};
+    parent = parent[part];
+  }
+  parent[parts.at(-1)] = value;
+}
+
+function utc(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value)) return null;
+  const time = new Date(value);
+  if (!Number.isFinite(time.getTime())) return null;
+  const normalized = value.replace(/(?:\.(\d{1,3}))?Z$/, (_match, fractional) =>
+    '.' + (fractional ?? '').padEnd(3, '0') + 'Z');
+  return normalized === time.toISOString() ? time : null;
+}
+
+function hasType(value, type) {
+  if (type === 'datetime') return utc(value) !== null;
+  if (type === 'number') return Number.isFinite(value);
+  if (type === 'integer') return Number.isSafeInteger(value);
+  if (type === 'array') return Array.isArray(value);
+  if (type === 'object') return jsonObject(value);
+  return typeof value === type;
+}
+
+function specifications(values, label) {
+  if (!jsonObject(values) || !Object.keys(values).length || Object.keys(values).length > 80) {
+    throw new Error(label + ' needs between 1 and 80 field specifications.');
+  }
+  return Object.entries(values).map(([path, rule]) => {
+    const parts = pathSegments(path, label);
+    checkKeys(rule, ['type', 'required', 'nullable', 'enum'], label + ' / ' + path);
+    if (!types.has(rule.type)) throw new Error(label + ' / ' + path + ' has an unknown type.');
+    for (const key of ['required', 'nullable']) {
+      if (Object.hasOwn(rule, key) && typeof rule[key] !== 'boolean') {
+        throw new Error(label + ' / ' + path + ' ' + key + ' must be a boolean.');
+      }
+    }
+    if (Object.hasOwn(rule, 'enum') && (!Array.isArray(rule.enum) || !rule.enum.length ||
+        rule.enum.length > 50 || ['object', 'array'].includes(rule.type) ||
+        rule.enum.some(value => !hasType(value, rule.type)))) {
+      throw new Error(label + ' / ' + path + ' enum must hold values of its declared scalar type.');
+    }
+    return { ...rule, path, parts };
+  });
+}
+
+function compileContract(contract) {
+  checkKeys(contract, ['name', 'input', 'output', 'map', 'delivery'], 'Contract');
+  if (typeof contract.name !== 'string' || !contract.name.trim() || contract.name.length > 90) {
+    throw new Error('Contract needs a name between 1 and 90 characters.');
+  }
+  if (!Array.isArray(contract.map) || !contract.map.length || contract.map.length > 80) {
+    throw new Error('Map needs between 1 and 80 rules.');
+  }
+  const input = specifications(contract.input, 'Input');
+  const output = specifications(contract.output, 'Output');
+  const paths = new Set();
+  const map = contract.map.map((rule, index) => {
+    const label = 'Map rule ' + (index + 1);
+    checkKeys(rule, ['from', 'to', 'op', 'default'], label);
+    const from = pathSegments(rule.from, label + ' source');
+    const to = pathSegments(rule.to, label + ' destination', true);
+    const op = rule.op ?? 'copy';
+    if (!operations.has(op)) throw new Error(label + ' has an unknown operation.');
+    if ([...paths].some(path => path === rule.to || path.startsWith(rule.to + '.') || rule.to.startsWith(path + '.'))) {
+      throw new Error(label + ' overlaps another destination: ' + rule.to + '.');
+    }
+    paths.add(rule.to);
+    return { ...rule, op, fromParts: from, toParts: to };
+  });
+
+  let delivery;
+  if (contract.delivery !== undefined) {
+    const rule = contract.delivery;
+    checkKeys(rule, ['id', 'aggregate', 'clock'], 'Delivery rules');
+    if (!Array.isArray(rule.aggregate) || !rule.aggregate.length || rule.aggregate.length > 5 ||
+        new Set(rule.aggregate).size !== rule.aggregate.length) {
+      throw new Error('Delivery rules require 1–5 unique aggregate fields.');
+    }
+    delivery = {
+      id: { path: rule.id, parts: pathSegments(rule.id, 'Delivery ID') },
+      clock: { path: rule.clock, parts: pathSegments(rule.clock, 'Delivery clock') },
+      aggregate: rule.aggregate.map(path => ({ path, parts: pathSegments(path, 'Aggregate key') })),
+    };
+  }
+  return { name: contract.name, input, output, map, delivery };
+}
+
+function changedValue(value, op) {
+  switch (op) {
+    case 'copy':
+      return structuredClone(value);
+    case 'trim':
+    case 'lower':
+      if (typeof value !== 'string') throw new Error('Expected text for normalization.');
+      return op === 'lower' ? value.trim().toLowerCase() : value.trim();
+    case 'integer': {
+      const output = typeof value === 'string' && /^[+-]?\d+$/.test(value.trim()) ? Number(value.trim()) : value;
+      if (!Number.isSafeInteger(output)) throw new Error('Expected a safe integer or integer text.');
+      return output;
+    }
+    case 'boolean':
+    case 'not': {
+      const source = typeof value === 'string' ? value.trim().toLowerCase() : value;
+      if (![true, false, 'true', 'false'].includes(source)) throw new Error('Expected true or false.');
+      const boolean = source === true || source === 'true';
+      return op === 'not' ? !boolean : boolean;
+    }
+    case 'phone': {
+      const output = typeof value === 'string' ? value.trim().replace(/[ ().-]/g, '') : '';
+      if (!/^\+[1-9]\d{7,14}$/.test(output)) throw new Error('Expected an international phone number beginning with +.');
+      return output;
+    }
+    case 'utc': {
+      const result = utc(value);
+      if (!result) throw new Error('Expected a valid UTC date-time ending in Z.');
+      return result.toISOString();
+    }
+    default:
+      throw new Error('Unknown mapping operation.');
+  }
+}
+
+function issue(stage, path, code, message) {
+  return { stage, path, code, message };
+}
+
+function validate(value, fields, stage) {
+  const errors = [];
+  for (const field of fields) {
+    const candidate = read(value, field.parts);
+    if (candidate === missing) {
+      if (field.required) errors.push(issue(stage, field.path, 'required', 'Required field is missing.'));
+    } else if (!(candidate === null && field.nullable)) {
+      if (!hasType(candidate, field.type)) {
+        errors.push(issue(stage, field.path, 'type', 'Expected ' + field.type + '.'));
+      } else if (field.enum && !field.enum.includes(candidate)) {
+        errors.push(issue(stage, field.path, 'enum', 'Value is outside the allowed set.'));
+      }
+    }
+  }
+  return errors;
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (jsonObject(value)) {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function deliveryKeys(value, delivery) {
+  const errors = [];
+  function identifier(field) {
+    const entry = read(value, field.parts);
+    if ((typeof entry !== 'string' || !entry.trim() || entry.length > 300) && !Number.isSafeInteger(entry)) {
+      errors.push(issue('delivery', field.path, 'id', 'Expected a nonempty string or safe integer identifier.'));
+    }
+    return entry;
+  }
+  const id = identifier(delivery.id);
+  const aggregate = delivery.aggregate.map(identifier);
+  const time = utc(read(value, delivery.clock.parts));
+  if (!time) errors.push(issue('delivery', delivery.clock.path, 'clock', 'Expected a valid UTC timestamp.'));
+  return { id, aggregate, time: time?.getTime(), errors };
+}
+
+function result(status, issues, output = null) {
+  return { status, issues, output };
+}
+
+function applyContract(contract, events) {
+  const ledger = new Map();
+  const versions = new Map();
+  return events.map(event => {
+    if (!jsonObject(event)) return result('invalid', [issue('input', '$', 'object', 'Delivery must be a JSON object.')]);
+    const inputErrors = validate(event, contract.input, 'input');
+    if (inputErrors.length) return result('invalid', inputErrors);
+
+    const keys = contract.delivery && deliveryKeys(event, contract.delivery);
+    if (keys?.errors.length) return result('invalid', keys.errors);
+    const identity = keys && canonical(keys.id);
+    const fingerprint = keys && canonical(event);
+    if (ledger.has(identity)) {
+      const same = ledger.get(identity) === fingerprint;
+      return result(same ? 'duplicate' : 'conflict', [
+        issue('delivery', contract.delivery.id.path, same ? 'duplicate' : 'id_reuse',
+          same ? 'This delivery was already accepted.' : 'The delivery ID was reused with different content.'),
+      ]);
+    }
+
+    const output = {};
+    const mapErrors = [];
+    for (const rule of contract.map) {
+      let value = read(event, rule.fromParts);
+      if (value === missing) {
+        if (!Object.hasOwn(rule, 'default')) continue;
+        value = rule.default;
+      }
+      try {
+        assign(output, rule.toParts, changedValue(value, rule.op));
+      } catch (error) {
+        mapErrors.push(issue('map', rule.to, 'transform', error.message));
+      }
+    }
+    const errors = [...mapErrors, ...validate(output, contract.output, 'output')];
+    if (errors.length) return result('invalid', errors);
+    if (keys) {
+      const recordKey = canonical(keys.aggregate);
+      const version = versions.get(recordKey);
+      if (version?.time > keys.time) {
+        return result('stale', [issue('delivery', contract.delivery.clock.path, 'stale',
+          'An accepted delivery for this record has a later timestamp.')]);
+      }
+      const outputSignature = canonical(output);
+      if (version?.time === keys.time) {
+        const same = version.signature === outputSignature;
+        if (same) ledger.set(identity, fingerprint);
+        return result(same ? 'duplicate' : 'conflict', [
+          issue('delivery', contract.delivery.clock.path, same ? 'duplicate_version' : 'version_conflict',
+            same ? 'The same record version already produced this output.' : 'The same record timestamp produced a different output.'),
+        ]);
+      }
+      ledger.set(identity, fingerprint);
+      versions.set(recordKey, { time: keys.time, signature: outputSignature });
+    }
+    return result('accepted', [], output);
+  });
+}
+
+function compareOutput(before, after, prefix = '') {
+  if (jsonObject(before) && jsonObject(after)) {
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+    return keys.flatMap(key => compareOutput(
+      Object.hasOwn(before, key) ? before[key] : missing,
+      Object.hasOwn(after, key) ? after[key] : missing,
+      prefix ? prefix + '.' + key : key,
+    ));
+  }
+  if (before === missing) return [{ path: prefix, kind: 'added', after }];
+  if (after === missing) return [{ path: prefix, kind: 'removed', before }];
+  if (canonical(before) === canonical(after)) return [];
+  return [{ path: prefix, kind: hasType(before, 'object') !== hasType(after, 'object') ||
+      Array.isArray(before) !== Array.isArray(after) || typeof before !== typeof after || (before === null) !== (after === null)
+    ? 'type changed' : 'value changed', before, after }];
+}
+
+function comparison(before, after) {
+  if (before.status !== after.status) {
+    if (before.status === 'accepted') return 'new rejection';
+    if (after.status === 'accepted') return 'new acceptance';
+    return 'handling changed';
+  }
+  if (canonical(before.issues) !== canonical(after.issues)) return 'diagnostics changed';
+  return 'unchanged';
+}
+
+function readEvents(text) {
+  if (typeof text !== 'string' || !text.trim()) throw new Error('Enter a JSON object, array, or newline-delimited JSON.');
+  if (text.length > 2_000_000) throw new Error('Use a batch smaller than 2 MB.');
+  const raw = text.replace(/^\uFEFF/, '');
+  let events;
+  try {
+    const value = JSON.parse(raw);
+    events = Array.isArray(value) ? value : [value];
+  } catch {
+    events = raw.split(/\r?\n/).flatMap((line, index) => {
+      if (!line.trim()) return [];
+      try { return [JSON.parse(line)]; }
+      catch { throw new Error('Invalid JSON on line ' + (index + 1) + '.'); }
+    });
+  }
+  if (!events.length || events.length > 1000) throw new Error('Use between 1 and 1,000 deliveries.');
+  return events;
+}
+
+function analyze(events, baseline, candidate) {
+  if (!Array.isArray(events) || !events.length || events.length > 1000) throw new Error('Use between 1 and 1,000 deliveries.');
+  const definitions = [baseline, candidate].map((contract, index) => {
+    try { return compileContract(contract); }
+    catch (error) { throw new Error((index ? 'Candidate' : 'Baseline') + ': ' + error.message); }
+  });
+  const [before, after] = definitions;
+  const reference = applyContract(before, events);
+  const proposed = applyContract(after, events);
+  const rows = reference.map((original, index) => {
+    const updated = proposed[index];
+    const changes = original.status === 'accepted' && updated.status === 'accepted'
+      ? compareOutput(original.output, updated.output) : [];
+    return {
+      number: index + 1,
+      comparison: changes.length ? 'output changed' : comparison(original, updated),
+      baseline: original, candidate: updated, changes,
+    };
+  });
+  return {
+    baseline: before.name, candidate: after.name, rows,
+    summary: {
+      deliveries: rows.length,
+      changed: rows.filter(row => row.comparison !== 'unchanged').length,
+      newRejections: rows.filter(row => row.comparison === 'new rejection').length,
+      newAcceptances: rows.filter(row => row.comparison === 'new acceptance').length,
+    },
+  };
+}
+
+function portableReport(report, includePayloads = false) {
+  if (includePayloads) return { version: 1, ...report };
+  const compact = ({ status, issues }) => ({ status, issues });
+  return { version: 1, ...report, rows: report.rows.map(row => ({
+    ...row, baseline: compact(row.baseline), candidate: compact(row.candidate),
+    changes: row.changes.map(({ path, kind }) => ({ path, kind })),
+  })) };
+}
+const demos = JSON.parse(document.querySelector('#demo-data').textContent);
+const $ = (id) => document.getElementById(id);
+const editors = { baseline: $('baseline'), candidate: $('candidate'), events: $('events') };
+const contractTabs = [...document.querySelectorAll('[data-editor]')];
+let lastReport;
+let selected = 1;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function write(name, value) {
+  editors[name].value = JSON.stringify(value, null, 2);
+}
+
+function message(value, error = false) {
+  const status = $('status');
+  status.textContent = value;
+  status.classList.toggle('error', error);
+}
+
+function setOutdated() {
+  lastReport = undefined;
+  $('download-report').disabled = true;
+  $('results').hidden = true;
+  message('Inputs changed. Run the comparison to refresh results.');
+}
+
+function label(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function pill(status) {
+  const tag = element('span', label(status), 'pill');
+  if (status === 'accepted') tag.classList.add('good');
+  if (['invalid', 'conflict'].includes(status)) tag.classList.add('warning');
+  return tag;
+}
+
+function editorTab(name, focus = false) {
+  for (const tab of contractTabs) {
+    const active = tab.dataset.editor === name;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $('panel-' + tab.dataset.editor).hidden = !active;
+    if (focus && active) tab.focus();
+  }
+}
+
+function loadDemo(useFixed = false) {
+  write('baseline', demos.baseline);
+  write('candidate', useFixed ? demos.fixed : demos.candidate);
+  write('events', demos.events);
+  editorTab('candidate');
+  run();
+}
+
+function readContract(name) {
+  try { return JSON.parse(editors[name].value); }
+  catch { throw new Error(label(name) + ' contract contains invalid JSON.'); }
+}
+
+function run() {
+  try {
+    const events = readEvents(editors.events.value);
+    const baseline = readContract('baseline');
+    const candidate = readContract('candidate');
+    lastReport = analyze(events, baseline, candidate);
+    selected = lastReport.rows.find(row => row.comparison !== 'unchanged')?.number ?? 1;
+    $('changed-only').checked = false;
+    $('download-report').disabled = false;
+    draw();
+    message('Compared ' + events.length + (events.length === 1 ? ' delivery.' : ' deliveries.'));
+  } catch (error) {
+    lastReport = undefined;
+    $('download-report').disabled = true;
+    $('results').hidden = true;
+    message(error.message, true);
+  }
+}
+
+function draw() {
+  const { summary, baseline, candidate } = lastReport;
+  $('result-caption').textContent = baseline + ' → ' + candidate;
+  for (const [id, key] of [
+    ['count-deliveries', 'deliveries'], ['count-changed', 'changed'],
+    ['count-rejections', 'newRejections'], ['count-acceptances', 'newAcceptances'],
+  ]) $(id).textContent = summary[key].toLocaleString();
+  $('results').hidden = false;
+  drawList();
+}
+
+function drawList() {
+  if (!lastReport) return;
+  const rows = lastReport.rows.filter(row => !$('changed-only').checked || row.comparison !== 'unchanged');
+  if (!rows.some(row => row.number === selected)) selected = rows[0]?.number;
+  $('visible-count').textContent = rows.length + ' of ' + lastReport.rows.length;
+  $('row-list').replaceChildren(...rows.map(row => {
+    const item = element('li');
+    const button = element('button', undefined, 'delivery');
+    button.type = 'button';
+    button.dataset.delivery = String(row.number);
+    if (row.number === selected) button.setAttribute('aria-current', 'true');
+    button.append(element('span', String(row.number).padStart(2, '0'), 'delivery-number'));
+    const names = element('span', undefined, 'delivery-status');
+    names.append(pill(row.baseline.status), element('span', '→', 'arrow'), pill(row.candidate.status));
+    button.append(names, element('span', label(row.comparison), 'comparison ' +
+      (row.comparison === 'unchanged' ? 'quiet' : 'flagged')));
+    button.addEventListener('click', () => {
+      selected = row.number;
+      drawList();
+      $('row-list').querySelector('[data-delivery="' + row.number + '"]')?.focus();
+    });
+    item.append(button);
+    return item;
+  }));
+  if (!rows.length) $('row-list').append(element('li', 'No changed deliveries.', 'empty'));
+  drawDetail(lastReport.rows.find(row => row.number === selected));
+}
+
+function column(name, state) {
+  const section = element('section', undefined, 'evidence-column');
+  const title = element('h4', name);
+  title.append(document.createTextNode(' '), pill(state.status));
+  section.append(title);
+  if (state.issues.length) {
+    const list = element('ul', undefined, 'issues');
+    for (const issue of state.issues) {
+      const item = element('li');
+      item.append(element('code', issue.stage + '.' + issue.path), element('span', issue.message));
+      list.append(item);
+    }
+    section.append(list);
+  }
+  if (state.output !== null) section.append(element('pre', JSON.stringify(state.output, null, 2)));
+  return section;
+}
+
+function drawDetail(row) {
+  const detail = $('detail');
+  detail.replaceChildren();
+  if (!row) {
+    detail.append(element('p', 'Select a delivery to inspect its evidence.', 'empty'));
+    return;
+  }
+  detail.append(element('h3', 'Delivery ' + row.number + ' · ' + label(row.comparison)));
+  if (row.changes.length) {
+    const table = element('table', undefined, 'changes');
+    const heading = element('thead');
+    const header = element('tr');
+    for (const title of ['Field', 'Baseline', 'Candidate']) {
+      const column = element('th', title);
+      column.scope = 'col';
+      header.append(column);
+    }
+    heading.append(header);
+    table.append(heading);
+    const rows = element('tbody');
+    for (const change of row.changes) {
+      const line = element('tr');
+      const field = element('td');
+      field.append(element('code', change.path), element('span', label(change.kind), 'change-type'));
+      const before = element('td', Object.hasOwn(change, 'before') ? JSON.stringify(change.before) : 'Missing');
+      const after = element('td', Object.hasOwn(change, 'after') ? JSON.stringify(change.after) : 'Missing');
+      line.append(field, before, after);
+      rows.append(line);
+    }
+    table.append(rows);
+    const wrap = element('div', undefined, 'table-wrap');
+    wrap.append(table);
+    detail.append(wrap);
+  }
+  const outcomes = element('div', undefined, 'evidence-grid');
+  outcomes.append(column('Baseline', row.baseline), column('Candidate', row.candidate));
+  detail.append(outcomes);
+}
+
+function download(name, value) {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' }));
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function readFile(input, limit) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return null;
+  if (file.size > limit) throw new Error('That file exceeds the size limit.');
+  return file.text();
+}
+
+async function importWorkspace(event) {
+  try {
+    const workspaceText = await readFile(event.currentTarget, 3_000_000);
+    if (workspaceText === null) return;
+    const bundle = JSON.parse(workspaceText);
+    if (!bundle || bundle.version !== 1) throw new Error('Choose a version 1 Studio workspace.');
+    analyze(bundle.deliveries, bundle.baseline, bundle.candidate);
+    write('events', bundle.deliveries);
+    write('baseline', bundle.baseline);
+    write('candidate', bundle.candidate);
+    run();
+  } catch (error) {
+    message('Workspace not opened. ' + error.message, true);
+  }
+}
+
+$('run').addEventListener('click', run);
+$('load-demo').addEventListener('click', () => loadDemo(false));
+$('load-fixed').addEventListener('click', () => loadDemo(true));
+$('changed-only').addEventListener('change', drawList);
+$('workspace-file').addEventListener('change', importWorkspace);
+$('payload-file').addEventListener('change', async event => {
+  try {
+    const contents = await readFile(event.currentTarget, 2_000_000);
+    if (contents === null) return;
+    readEvents(contents);
+    editors.events.value = contents;
+    setOutdated();
+    editors.events.focus();
+  } catch (error) {
+    message('Deliveries not opened. ' + error.message, true);
+  }
+});
+$('download-workspace').addEventListener('click', () => {
+  try {
+    const deliveries = readEvents(editors.events.value);
+    const baseline = readContract('baseline');
+    const candidate = readContract('candidate');
+    analyze(deliveries, baseline, candidate);
+    download('webhook-studio-workspace.json', { version: 1, deliveries, baseline, candidate });
+  } catch (error) {
+    message('Workspace not saved. ' + error.message, true);
+  }
+});
+$('download-report').addEventListener('click', () => {
+  if (lastReport) download('webhook-comparison.json', portableReport(lastReport, $('with-payloads').checked));
+});
+for (const editor of Object.values(editors)) {
+  editor.addEventListener('input', setOutdated);
+}
+contractTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => editorTab(tab.dataset.editor));
+  tab.addEventListener('keydown', event => {
+    let next;
+    if (event.key === 'ArrowLeft') next = (index - 1 + contractTabs.length) % contractTabs.length;
+    if (event.key === 'ArrowRight') next = (index + 1) % contractTabs.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = contractTabs.length - 1;
+    if (next === undefined) return;
+    event.preventDefault();
+    editorTab(contractTabs[next].dataset.editor, true);
+  });
+});
+loadDemo(false);</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Webhook Contract Studio</title>
+<style>/* STUDIO_CSS */</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the workspace</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">⇄</span> Webhook Contract Studio</a>
+    <div class="header-actions">
+      <label class="button discreet file-button">Open workspace<input type="file" id="workspace-file" accept=".json,application/json" aria-label="Open workspace"></label>
+      <button type="button" class="button" id="download-workspace">Save workspace</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="intro">
+    <div><h1>Test a webhook change</h1><p>Replay the same deliveries against two mappings. Inspect changes before they reach your automation.</p></div>
+    <div class="offline"><span aria-hidden="true"></span>Offline processing</div>
+  </section>
+  <section aria-label="Inputs" class="inputs">
+    <div class="panel">
+      <div class="panel-heading">
+        <div><h2>Deliveries</h2><p>Paste JSON or JSONL, or open a local file.</p></div>
+        <label class="button discreet file-button">Open file<input type="file" id="payload-file" accept=".json,.jsonl,.ndjson,.txt,application/json,text/plain" aria-label="Open deliveries file"></label>
+      </div>
+      <textarea id="events" aria-label="Deliveries JSON or JSONL" spellcheck="false" wrap="off"></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-heading">
+        <div><h2>Contracts</h2><p>Define input fields, mapping, output checks, and delivery rules.</p></div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Contract editor">
+        <button id="tab-baseline" type="button" role="tab" data-editor="baseline" aria-controls="panel-baseline" aria-selected="false" tabindex="-1">Baseline</button>
+        <button id="tab-candidate" type="button" role="tab" data-editor="candidate" aria-controls="panel-candidate" aria-selected="true">Candidate</button>
+      </div>
+      <div id="panel-baseline" role="tabpanel" aria-labelledby="tab-baseline" hidden>
+        <textarea id="baseline" aria-label="Baseline contract JSON" spellcheck="false" wrap="off"></textarea>
+      </div>
+      <div id="panel-candidate" role="tabpanel" aria-labelledby="tab-candidate">
+        <textarea id="candidate" aria-label="Candidate contract JSON" spellcheck="false" wrap="off"></textarea>
+      </div>
+    </div>
+  </section>
+  <div class="toolbar">
+    <button id="run" type="button" class="button primary">Run comparison <span aria-hidden="true">→</span></button>
+    <button id="load-demo" type="button" class="button discreet">Load broken example</button>
+    <button id="load-fixed" type="button" class="button discreet">Load corrected example</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+  <section id="results" aria-labelledby="results-title" hidden>
+    <div class="result-heading">
+      <div><h2 id="results-title">Comparison results</h2><p id="result-caption"></p></div>
+      <div class="result-actions">
+        <label class="check"><input type="checkbox" id="with-payloads"> Include mapped values in report</label>
+        <button id="download-report" type="button" class="button" disabled>Download report</button>
+      </div>
+    </div>
+    <div class="summary" aria-label="Result summary">
+      <div><span>Deliveries replayed</span><strong id="count-deliveries">0</strong></div>
+      <div><span>Changed</span><strong id="count-changed">0</strong></div>
+      <div><span>New rejections</span><strong id="count-rejections">0</strong></div>
+      <div><span>New acceptances</span><strong id="count-acceptances">0</strong></div>
+    </div>
+    <div class="results-grid">
+      <section class="panel result-list" aria-labelledby="delivery-title">
+        <div class="panel-heading">
+          <div><h3 id="delivery-title">Delivery log</h3><p id="visible-count" aria-live="polite"></p></div>
+          <label class="check"><input type="checkbox" id="changed-only"> Changed only</label>
+        </div>
+        <ul id="row-list" class="row-list"></ul>
+      </section>
+      <section class="panel detail" id="detail" aria-label="Delivery evidence"></section>
+    </div>
+  </section>
+  <details class="help">
+    <summary>Contract reference</summary>
+    <p>Each <code>input</code> and <code>output</code> field path has a <code>type</code> and optional <code>required</code>, <code>nullable</code>, or <code>enum</code>. An input can contain extra fields.</p>
+    <p>Each <code>map</code> rule pairs <code>from</code> with <code>to</code>. Use <code>copy</code>, <code>trim</code>, <code>lower</code>, <code>integer</code>, <code>boolean</code>, <code>not</code>, <code>phone</code>, or <code>utc</code>. A <code>default</code> is used when the source field is missing.</p>
+    <p>Optional <code>delivery</code> rules declare an <code>id</code>, an <code>aggregate</code> array of record-key paths, and a UTC <code>clock</code>. The app checks delivery order independently for each contract, starting with an empty history.</p>
+    <p>A workspace contains your original deliveries and both contracts. Export it only where you intend to share those inputs.</p>
+  </details>
+</main>
+<script id="demo-data" type="application/json">/* STUDIO_DATA */</script>
+<script>/* STUDIO_JS */</script>
+</body>
+</html>
